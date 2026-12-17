@@ -4,7 +4,7 @@
 
 MemeHub currently runs a Next.js 15 App Router application (`client/`) alongside a Go gateway (`server/`). Next.js owns every HTML route, page metadata, internationalization, static assets, and all user-facing interactivity, while the Go gateway provides the JSON API, image proxy, and authentication. The deployment therefore runs two application runtimes (Node.js and Go) and two container images.
 
-The goal of this change is to remove Next.js entirely and have the Go gateway serve the HTML for every page directly, alongside the existing API and image endpoints. The public URL contract, Arabic RTL experience, visual design, SEO metadata, and client-side interactions described in this document must be preserved. Interactive browser features are retained with minimal static JavaScript served by the Go server; no React or Node.js runtime remains in production.
+The goal of this change is to remove Next.js entirely and have the Go gateway serve the HTML for every page directly, alongside the existing API and image endpoints. Image resizing/optimization previously provided by `next/image` is retained with a self-hosted imgproxy sidecar, using Cloudflare for edge caching. The public URL contract, Arabic RTL experience, visual design, SEO metadata, and client-side interactions described in this document must be preserved. Interactive browser features are retained with minimal static JavaScript served by the Go server; no React or Node.js runtime remains in production.
 
 ## Glossary
 
@@ -16,6 +16,8 @@ The goal of this change is to remove Next.js entirely and have the Go gateway se
 - **View_Model**: The Go data structure passed to a template to render a Page or Fragment.
 - **Timeline**: The masonry grid of `MemeCard` items with infinite scrolling.
 - **Meme_Card**: The card component displaying a meme image, name, tags, and action controls (download, share, edit).
+- **Image_Resizing_Service**: The self-hosted imgproxy sidecar (OSS, libvips-based) that resizes and converts meme images on demand from the original R2/public image URL.
+- **Image_Proxy_URL**: A content-addressed, signed URL served under `/_img/*` that instructs the Image_Resizing_Service which source image, width, and output format to produce.
 - **Meme_Generator**: The client-side canvas tool at `/generator` for adding text to an image and downloading a PNG.
 - **Admin_Panel**: The authenticated interface at `/admin` for banner editing, pending-meme approval, meme lookup, editing, and deletion.
 - **Localization**: Translation strings currently stored in `client/localization/ar.json` and `client/localization/en.json`.
@@ -29,17 +31,17 @@ The goal of this change is to remove Next.js entirely and have the Go gateway se
 
 ### Requirement 1: Remove the Next.js Runtime and Build Pipeline
 
-**User Story:** As a maintainer, I want the Go gateway to serve the entire website so that deployment has a single application runtime and no Next.js/Node.js dependency.
+**User Story:** As a maintainer, I want the Go gateway to serve the entire website so that deployment has a Go application stack with no Next.js/Node.js runtime dependency.
 
 #### Acceptance Criteria
 
-1. THE Gateway SHALL serve all Web_UI Pages, Fragments, static assets, `/robots.txt`, and `/favicon.ico` in addition to the existing `/api/*` and `/imgs/*` endpoints.
+1. THE Gateway SHALL serve all Web_UI Pages, Fragments, static assets, `/robots.txt`, and `/favicon.ico` in addition to the existing `/api/*` and `/imgs/*` endpoints, and SHALL reverse-proxy `/_img/*` requests to the Image_Resizing_Service.
 2. WHEN the migration is complete, THE repository SHALL contain no Next.js application source, `next.config.*`, Next.js middleware, or `next`, `react`, `react-dom`, `next-intl`, or `@next/third-parties` dependencies used at runtime or build time.
-3. THE production deployment SHALL NOT run a Next.js server, Node.js process, or separate `client` container.
+3. THE production deployment SHALL NOT run a Next.js server, Node.js process, or separate `client` container. It SHALL run the Gateway plus the Image_Resizing_Service sidecar on the internal network.
 4. THE Gateway SHALL be deployable as a single Go binary/container containing the templates, compiled CSS, browser scripts, fonts, and public images needed by the Web_UI.
-5. THE CI workflow SHALL stop building and publishing a `client` container image once the migration is complete; the backend image SHALL include the Web_UI assets.
+5. THE CI workflow SHALL stop building and publishing a `client` container image once the migration is complete; the backend image SHALL include the Web_UI assets, and the deployment SHALL use a pinned official imgproxy image for the Image_Resizing_Service.
 6. THE existing JSON API routes, request formats, response formats, authentication, rate limiting, caching headers, and `/imgs/*` behavior SHALL remain backward compatible.
-7. THE reverse proxy configuration SHALL route `/` to the Gateway so that the public site is served without a separate frontend upstream.
+7. THE reverse proxy configuration SHALL route `/` to the Gateway so that the public site is served without a separate frontend upstream, while preserving existing `/api` and `/imgs` routing.
 8. THE `/api` and `/imgs` reverse-proxy behavior MAY continue to point to the same Gateway and SHALL preserve current external URLs.
 
 ### Requirement 2: Preserve the Public URL Contract
@@ -98,7 +100,7 @@ The goal of this change is to remove Next.js entirely and have the Go gateway se
 7. page size and sort parameters, page numbering, and request paths SHALL match current behavior: home uses `most_downloaded` with page size 20; `/newest` uses `newest` with page size 20.
 8. WHEN the API returns no memes (including gRPC `OutOfRange` from `GetTimelineMemes`) THEN the Page SHALL render successfully with an empty timeline instead of an error page, and infinite scroll SHALL not loop on failed requests.
 9. EACH Meme_Card in the initial HTML SHALL be usable without JavaScript for viewing the image and following name/tag links; download, share, edit, and admin controls MAY require JavaScript.
-10. THE first visible images in the timeline SHALL use eager loading and high fetch priority where applicable, while later images use lazy loading; GIFs SHALL render as plain `<img>` without optimization proxies, and all images SHALL reserve space via width/height attributes.
+10. THE first visible images in the timeline SHALL use eager loading and high fetch priority where applicable, while later images use lazy loading; non-GIF images SHALL be served as responsive AVIF/WebP/fallback sources through signed Image_Proxy_URLs (Requirement 15), GIFs SHALL render as plain `<img>` directly from the original URL without the image proxy, and all images SHALL reserve space via width/height attributes.
 11. WHEN a visitor activates Share on a Meme_Card THEN the browser SHALL copy `https://qasrelmemez.com/meme/{id}` to the clipboard, show the confirmation icon state for about 1.5 seconds, send the `meme_share` Analytics_Event, and invoke Engagement_Tracking for a share without blocking the copy action; tracking failures SHALL be silent.
 12. WHEN a visitor activates Download on a Meme_Card THEN the browser SHALL fetch the meme image, download it as `qasrelmemez_{sanitizedName}{_tags}.{extension}` using the current sanitization rules (trim, spaces to `_`, keep Unicode letters/numbers/underscore), disable the control while downloading, send the `meme_download` Analytics_Event, and invoke Engagement_Tracking for a download without blocking the download; failures SHALL NOT crash the page.
 13. WHEN a Meme_Card is not a GIF THEN it SHALL expose an Edit link to `/generator?img={encodedMemeURL}`.
@@ -135,7 +137,7 @@ The goal of this change is to remove Next.js entirely and have the Go gateway se
 3. WHEN the meme cannot be fetched for metadata or rendering THEN the Page SHALL still return 404 with the localized/fallback metadata behavior currently used, without crashing the Gateway.
 4. THE custom 404 page SHALL display the existing English not-found copy and HTTP status 404.
 5. THE recommendations cards SHALL show image, name, and first 4 tags, and link to the meme page path (`/meme/{id}/{name}` or the Slug path; current RecommendationCard links to `/meme/{id}/{meme.name}` and the server/route resolves it).
-6. THE meme image SHALL render with its stored aspect ratio/dimensions, alt text `ميم | رياكشن | {name}`, and GIFs without optimization.
+6. THE meme image SHALL render with its stored aspect ratio/dimensions, alt text `ميم | رياكشن | {name}`, responsive signed Image_Proxy_URLs for non-GIF images, and direct original-URL rendering for GIFs (without optimization), per Requirement 15.
 7. THE Meme detail page SHALL show the banner and shell defined in Requirement 3.
 
 ### Requirement 7: Upload and Edit Meme Forms
@@ -254,21 +256,41 @@ The goal of this change is to remove Next.js entirely and have the Go gateway se
 3. THE Gateway SHALL preserve CORS behavior required by the existing same-origin site and API clients while serving HTML on the same origin; browser scripts SHALL use relative `/api/...` URLs by default.
 4. THE Gateway SHALL return HTML `Content-Type: text/html; charset=utf-8`, set appropriate cache headers, and compress HTML and fragments with gzip for clients that accept it.
 5. Page rendering SHALL reuse the Gateway's existing service layer/caching instead of making HTTP loopback calls to its own JSON API, avoiding added latency and port dependency.
-6. Configuration currently provided through `NEXT_PUBLIC_*` variables SHALL move to Gateway runtime configuration/environment variables (API/site base URL, Google Analytics tag, feedback form URL) with documented defaults; production secrets SHALL NOT be exposed to browser templates.
-7. THE Gateway SHALL not break existing JSON API tests and SHALL add tests covering: route dispatch and status codes; `/en` and `/meme/{id}` redirects; Slug generation (all existing Jest test cases, including Arabic and emoji cases); HTML escaping; page rendering for home, newest, search, meme detail, 404, generator, admin; timeline/search empty and error states; upload/edit/banner/admin endpoint compatibility; HTML fragment pagination; static asset serving.
-8. Browser-side behavior SHALL be smoke-tested (manual checklist and/or automated browser tests) for timeline infinite scroll, search, meme download/share, upload dialog, generator export, admin login/approve/edit/delete, mobile nav, RTL layout, and metadata in raw HTML responses.
+6. Configuration currently provided through `NEXT_PUBLIC_*` variables SHALL move to Gateway runtime configuration/environment variables (API/site base URL, Google Analytics tag, feedback form URL, image proxy URL/key/salt/allowed sources) with documented defaults; production secrets SHALL NOT be exposed to browser templates.
+7. THE Gateway SHALL not break existing JSON API tests and SHALL add tests covering: route dispatch and status codes; `/en` and `/meme/{id}` redirects; Slug generation (all existing Jest test cases, including Arabic and emoji cases); HTML escaping; page rendering for home, newest, search, meme detail, 404, generator, admin; timeline/search empty and error states; upload/edit/banner/admin endpoint compatibility; HTML fragment pagination; static asset serving; imgproxy URL signing/presets, picture/srcset rendering, GIF bypass, original-URL preservation for download/share/OG/generator, and `/_img/*` proxy forwarding/error handling.
+8. Browser-side behavior SHALL be smoke-tested (manual checklist and/or automated browser tests) for timeline infinite scroll, search, meme download/share, upload dialog, generator export, admin login/approve/edit/delete, mobile nav, RTL layout, optimized image loading/responsiveness, and metadata in raw HTML responses.
 9. THE production rollout SHALL be reversible: the existing Next.js deployment can be restored via reverse-proxy switch until the server-rendered site is verified; after verification, the `client` container/image/workflow and Next.js files SHALL be removed.
-10. THE single Gateway image SHALL build and run without Node.js installed at runtime; build-time asset compilation SHALL be documented and reproducible.
+10. THE Gateway image SHALL build and run without Node.js installed at runtime, and the production stack SHALL run the Gateway with the pinned imgproxy sidecar; build-time asset compilation and sidecar configuration SHALL be documented and reproducible.
+
+### Requirement 15: Image Resizing and Delivery with imgproxy
+
+**User Story:** As a visitor, I want meme images resized, served in modern formats, and delivered efficiently so that removing Next.js does not regress image performance.
+
+#### Acceptance Criteria
+
+1. THE production stack SHALL include a pinned OSS imgproxy container as the Image_Resizing_Service, reachable only on the internal container network, with the Gateway exposing signed image URLs at `/_img/*` under the public site origin.
+2. THE Gateway SHALL generate deterministic, signed imgproxy URLs using server-only key/salt configuration and SHALL restrict imgproxy source URLs to configured image origins (the R2 public image host and configured development origins), rejecting other sources.
+3. THE Image_Resizing_Service SHALL be configured to disable local filesystem image serving and reject private/loopback/link-local source addresses in production, with allowed source prefixes including a trailing slash, bounded source size/resolution/processing time, and processing options restricted to those required for resizing/format conversion.
+4. NON-GIF meme images SHALL render through `<picture>`/`<img>` markup with responsive `srcset`/`sizes` variants at multiple widths (card, detail, recommendation sizes) and AVIF, WebP, and fallback-format sources, where the source image host is allowed; if a stored image URL uses an unconfigured host, the template SHALL fall back to a direct original `<img>` URL rather than emitting a broken proxy URL.
+5. THE first visible images SHALL remain eager/high priority where applicable and later images lazy/async, with `width`/`height` attributes and existing alt text preserved.
+6. GIF meme images SHALL bypass the Image_Resizing_Service and render directly from the original URL, matching current unoptimized behavior and preserving animation.
+7. Download and share actions, the generator `?img=` prefill, `og:image`, and admin pending thumbnails (which are currently unoptimized) SHALL continue to use the original image URL so full-resolution downloads and exports are unchanged; upload preview `blob:` URLs SHALL remain direct `<img>` elements.
+8. Image URLs and format variants SHALL be cacheable at Cloudflare's edge without application-level image caching in the Gateway; imgproxy SHALL return long-lived cache headers, and explicit format URLs SHALL be used rather than relying on `Accept`-based format negotiation so Cloudflare cache keys do not need header variation. No custom disk/Redis image cache or gateway-side resizer SHALL be introduced.
+9. WHEN an image request to the Image_Resizing_Service fails THEN page rendering, navigation, and non-image functionality SHALL continue to work; the broken image SHALL degrade gracefully without breaking the page or API.
+10. THE Gateway SHALL expose signed URL generation and proxy handling only for `/_img/*`; existing `/imgs/*` behavior and URLs SHALL remain unchanged.
 
 ## Out of Scope
 
 - Adding new product features beyond those described above (e.g., changing search ranking, adding new sort controls, building a recommendation endpoint, adding sitemaps, adding new locales).
 - Database schema changes and MemeService gRPC API changes.
 - Changing the public JSON API contract, auth scheme, or image storage/R2 layout.
+- Implementing a custom image resizer (Go/libvips bindings or ffmpeg), an application-level image cache, or image transformations beyond resizing/format conversion.
 
 ## Dependencies and Assumptions
 
 - The Go Gateway already has access to the `MemeServiceClient` interface (gRPC or in-process implementation) and can call `GetMeme`, `GetTimelineMemes`, `SearchMemes`, `SearchTags`, upload/delete/update/approve, and engagement increment methods directly.
 - The existing `client/` directory is the source of truth for UI markup, styling, translations, and metadata until it is removed.
 - Production currently serves `/` through nginx to `nextjs-client:3000` and `/api` and `/imgs` to `memeDB_gateway:8080`; the migration assumes nginx can be pointed at the Gateway for `/`.
+- Production images are publicly reachable at `https://imgs.qasrelmemez.com/imgs/*` (R2 custom domain) and Cloudflare handles edge caching for the site; no application-level image cache is required.
+- The Gateway and Image_Resizing_Service run in the same Compose network and can reach the public image host for source images.
 - The `/admin` route in the Next.js app is fronted at `/admin` on the site (not to be confused with `/api/admin/*` gateway endpoints).
