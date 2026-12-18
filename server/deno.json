@@ -1,0 +1,11 @@
+{
+  "compilerOptions": {
+    "lib": ["dom", "dom.iterable", "esnext"],
+    "strict": false,
+    "noImplicitAny": false
+  },
+  "tasks": {
+    "check:web": "deno check web-src/js/app.ts",
+    "build:web": "deno transpile web-src/js/app.ts -o internal/web/static/js/app.js"
+  }
+}

@@ -1,21 +1,30 @@
 // MemeHub browser application module.
-// Plain ES module; no framework or external dependencies.
-
+// TypeScript source; emitted to internal/web/static/js/app.js by `make web-js`
+// (or `deno task build:web`). No framework or runtime dependencies.
 const MAX_FILE_SIZE = 3 * 1024 * 1024;
 const PADDING = 10;
 const SVG_NS = "http://www.w3.org/2000/svg";
-
 const DEFAULT_TAG_OPTIONS = [
-  { label: "فيلم", value: "فيلم" },
-  { label: "مسلسل", value: "مسلسل" },
-  { label: "مسرحية", value: "مسرحية" },
-  { label: "تمبلت", value: "تمبلت" },
+  {
+    label: "فيلم",
+    value: "فيلم"
+  },
+  {
+    label: "مسلسل",
+    value: "مسلسل"
+  },
+  {
+    label: "مسرحية",
+    value: "مسرحية"
+  },
+  {
+    label: "تمبلت",
+    value: "تمبلت"
+  }
 ];
-
 /* --------------------------------------------------------------------------
  * Configuration and translations
  * -------------------------------------------------------------------------- */
-
 function defaultConfig() {
   let path = "/";
   try {
@@ -26,10 +35,9 @@ function defaultConfig() {
   return {
     messages: {},
     path,
-    publicBaseURL: "https://qasrelmemez.com",
+    publicBaseURL: "https://qasrelmemez.com"
   };
 }
-
 function loadConfig() {
   const fallback = defaultConfig();
   const el = document.getElementById("app-config");
@@ -44,24 +52,15 @@ function loadConfig() {
     return {
       ...fallback,
       ...parsed,
-      messages:
-        parsed.messages &&
-        typeof parsed.messages === "object" &&
-        !Array.isArray(parsed.messages)
-          ? parsed.messages
-          : {},
+      messages: parsed.messages && typeof parsed.messages === "object" && !Array.isArray(parsed.messages) ? parsed.messages : {}
     };
   } catch (err) {
     console.warn("Failed to read app-config", err);
     return fallback;
   }
 }
-
 const CONFIG = loadConfig();
-const PUBLIC_BASE_URL = String(
-  CONFIG.publicBaseURL || "https://qasrelmemez.com"
-).replace(/\/+$/, "");
-
+const PUBLIC_BASE_URL = String(CONFIG.publicBaseURL || "https://qasrelmemez.com").replace(/\/+$/, "");
 function t(ns, key, fallback) {
   try {
     const messages = CONFIG.messages || {};
@@ -71,31 +70,28 @@ function t(ns, key, fallback) {
       if (typeof value === "string") return value;
     }
   } catch (_) {
-    // ignore malformed config
+  // ignore malformed config
   }
   return fallback !== undefined ? fallback : key;
 }
-
 /* --------------------------------------------------------------------------
  * Analytics, engagement tracking, scroll helper
  * -------------------------------------------------------------------------- */
-
 function sendEvent(action, params) {
   try {
-    if (typeof window.gtag === "function") {
-      if (params !== undefined) window.gtag("event", action, params);
-      else window.gtag("event", action);
+    const gtag = window.gtag;
+    if (typeof gtag === "function") {
+      if (params !== undefined) gtag("event", action, params);
+      else gtag("event", action);
     }
   } catch (err) {
     console.warn("Failed to send analytics event", action, err);
   }
 }
-
 const TRACKING_KEYS = {
   download: "memedb_downloaded_memes",
-  share: "memedb_shared_memes",
+  share: "memedb_shared_memes"
 };
-
 function sessionStorageAvailable() {
   try {
     const testKey = "__storage_test__";
@@ -106,7 +102,6 @@ function sessionStorageAvailable() {
     return false;
   }
 }
-
 function getTrackedMemes(action) {
   if (!sessionStorageAvailable()) return new Set();
   try {
@@ -114,13 +109,12 @@ function getTrackedMemes(action) {
     if (!stored) return new Set();
     const parsed = JSON.parse(stored);
     if (!Array.isArray(parsed)) return new Set();
-    return new Set(parsed.map((item) => String(item)));
+    return new Set(parsed.map((item)=>String(item)));
   } catch (err) {
     console.warn(`Failed to retrieve tracked memes for ${action}:`, err);
     return new Set();
   }
 }
-
 function saveTrackedMemes(action, memeIds) {
   if (!sessionStorageAvailable()) return;
   const key = TRACKING_KEYS[action];
@@ -138,55 +132,46 @@ function saveTrackedMemes(action, memeIds) {
     }
   }
 }
-
 function isActionTracked(memeId, action) {
   const key = action === "download" ? "download" : "share";
   return getTrackedMemes(key).has(String(memeId));
 }
-
 function markActionTracked(memeId, action) {
   const key = action === "download" ? "download" : "share";
   const tracked = getTrackedMemes(key);
   tracked.add(String(memeId));
   saveTrackedMemes(key, tracked);
 }
-
 async function trackEngagement(memeId, action) {
-  if (!memeId || (action !== "download" && action !== "share")) return;
+  if (!memeId || action !== "download" && action !== "share") return;
   const id = String(memeId);
   if (isActionTracked(id, action)) return;
   try {
-    const response = await fetch(
-      `/api/memes/${encodeURIComponent(id)}/${action}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
+    const response = await fetch(`/api/memes/${encodeURIComponent(id)}/${action}`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
       }
-    );
+    });
     if (response.ok) {
       markActionTracked(id, action);
     } else {
-      console.warn(
-        `Failed to track ${action} for meme ${id}: ${response.status}`
-      );
+      console.warn(`Failed to track ${action} for meme ${id}: ${response.status}`);
     }
   } catch (err) {
     console.warn(`Error tracking ${action} for meme ${id}:`, err);
   }
 }
-
 function trackDownload(id) {
-  trackEngagement(id, "download").catch((err) => {
+  trackEngagement(id, "download").catch((err)=>{
     console.warn("Failed to track download:", err);
   });
 }
-
 function trackShare(id) {
-  trackEngagement(id, "share").catch((err) => {
+  trackEngagement(id, "share").catch((err)=>{
     console.warn("Failed to track share:", err);
   });
 }
-
 function scrollInputIntoView(el) {
   if (!el) return;
   try {
@@ -194,46 +179,38 @@ function scrollInputIntoView(el) {
   } catch (_) {
     return;
   }
-  window.setTimeout(() => {
+  window.setTimeout(()=>{
     try {
       const header = document.querySelector("header");
       const headerBottom = header ? header.getBoundingClientRect().bottom : 0;
       const inputTop = el.getBoundingClientRect().top;
       const delta = inputTop - headerBottom - 16;
       if (typeof window.scrollBy === "function") {
-        window.scrollBy({ top: delta, behavior: "smooth" });
+        window.scrollBy({
+          top: delta,
+          behavior: "smooth"
+        });
       }
     } catch (err) {
       console.warn("Failed to scroll input into view", err);
     }
   }, 300);
 }
-
 function initScrollInputIntoView() {
-  document.addEventListener(
-    "focus",
-    (event) => {
-      const target =
-        event.target && event.target.closest
-          ? event.target.closest("[data-scroll-on-focus]")
-          : null;
-      if (target) scrollInputIntoView(target);
-    },
-    true
-  );
+  document.addEventListener("focus", (event)=>{
+    const target = event.target instanceof Element ? event.target.closest("[data-scroll-on-focus]") : null;
+    if (target) scrollInputIntoView(target);
+  }, true);
 }
-
 /* --------------------------------------------------------------------------
  * Small DOM / dialog helpers
  * -------------------------------------------------------------------------- */
-
-function createEl(tag, className, text) {
+function createEl(tag, className = "", text) {
   const el = document.createElement(tag);
   if (className) el.className = className;
   if (text !== undefined && text !== null) el.textContent = String(text);
   return el;
 }
-
 function createSvgIcon({ className, size = 20, paths = [] }) {
   const svg = document.createElementNS(SVG_NS, "svg");
   svg.setAttribute("xmlns", SVG_NS);
@@ -247,22 +224,19 @@ function createSvgIcon({ className, size = 20, paths = [] }) {
   svg.setAttribute("stroke-linejoin", "round");
   svg.setAttribute("aria-hidden", "true");
   if (className) svg.setAttribute("class", className);
-  for (const spec of paths) {
-    const node = document.createElementNS(
-      SVG_NS,
-      spec.tag || spec[0] || "path"
-    );
+  for (const spec of paths){
+    const node = document.createElementNS(SVG_NS, spec.tag || spec[0] || "path");
     // Support either {tag, attrs} or plain path strings.
     if (typeof spec === "string") {
       node.setAttribute("d", spec);
     } else if (spec.attrs && typeof spec.attrs === "object") {
-      for (const [k, v] of Object.entries(spec.attrs)) {
+      for (const [k, v] of Object.entries(spec.attrs)){
         node.setAttribute(k, String(v));
       }
     } else if (spec.d) {
       node.setAttribute("d", spec.d);
     } else {
-      for (const [k, v] of Object.entries(spec)) {
+      for (const [k, v] of Object.entries(spec)){
         if (k === "tag") continue;
         node.setAttribute(k, String(v));
       }
@@ -271,37 +245,63 @@ function createSvgIcon({ className, size = 20, paths = [] }) {
   }
   return svg;
 }
-
 function createXIcon(className, size = 12) {
   return createSvgIcon({
     className,
     size,
     paths: [
-      { d: "M18 6 6 18" },
-      { d: "m6 6 12 12" },
-    ],
+      {
+        d: "M18 6 6 18"
+      },
+      {
+        d: "m6 6 12 12"
+      }
+    ]
   });
 }
-
 function createShareIcon(className, size = 20) {
   return createSvgIcon({
     className,
     size,
     paths: [
-      { attrs: { cx: "18", cy: "5", r: "3" } },
-      { attrs: { cx: "6", cy: "12", r: "3" } },
-      { attrs: { cx: "18", cy: "19", r: "3" } },
-      { d: "m8.59 13.51 6.83 3.98" },
-      { d: "m15.41 6.51-6.82 3.98" },
-    ].map((spec) => {
+      {
+        attrs: {
+          cx: "18",
+          cy: "5",
+          r: "3"
+        }
+      },
+      {
+        attrs: {
+          cx: "6",
+          cy: "12",
+          r: "3"
+        }
+      },
+      {
+        attrs: {
+          cx: "18",
+          cy: "19",
+          r: "3"
+        }
+      },
+      {
+        d: "m8.59 13.51 6.83 3.98"
+      },
+      {
+        d: "m15.41 6.51-6.82 3.98"
+      }
+    ].map((spec)=>{
       if (spec.attrs && spec.attrs.cx) {
-        return { tag: "circle", attrs: spec.attrs };
+        return {
+          tag: "circle",
+          attrs: spec.attrs
+        };
       }
       return spec;
-    }),
+    })
   });
 }
-
 function createClipboardCheckIcon(className, size = 20) {
   return createSvgIcon({
     className,
@@ -309,24 +309,35 @@ function createClipboardCheckIcon(className, size = 20) {
     paths: [
       {
         tag: "rect",
-        attrs: { width: "8", height: "4", x: "8", y: "2", rx: "1", ry: "1" },
+        attrs: {
+          width: "8",
+          height: "4",
+          x: "8",
+          y: "2",
+          rx: "1",
+          ry: "1"
+        }
       },
       {
-        d: "M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2",
+        d: "M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"
       },
-      { d: "m9 14 2 2 4-4" },
-    ],
+      {
+        d: "m9 14 2 2 4-4"
+      }
+    ]
   });
 }
-
 function createLoaderIcon(className, size = 20) {
   return createSvgIcon({
     className,
     size,
-    paths: [{ d: "M21 12a9 9 0 1 1-6.219-8.56" }],
+    paths: [
+      {
+        d: "M21 12a9 9 0 1 1-6.219-8.56"
+      }
+    ]
   });
 }
-
 function openDialog(dialog) {
   if (!dialog) return false;
   try {
@@ -346,7 +357,6 @@ function openDialog(dialog) {
     }
   }
 }
-
 function closeDialog(dialog) {
   if (!dialog) return;
   try {
@@ -361,7 +371,6 @@ function closeDialog(dialog) {
     dialog.removeAttribute("open");
   }
 }
-
 function isBackdropClick(dialog, event) {
   if (!dialog || !event) return false;
   if (event.target !== dialog) return false;
@@ -371,71 +380,49 @@ function isBackdropClick(dialog, event) {
   } catch (_) {
     rect = null;
   }
-  if (!rect || (rect.width === 0 && rect.height === 0)) return true;
-  return (
-    event.clientX < rect.left ||
-    event.clientX > rect.right ||
-    event.clientY < rect.top ||
-    event.clientY > rect.bottom
-  );
+  if (!rect || rect.width === 0 && rect.height === 0) return true;
+  return event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom;
 }
-
 function initBackdropClose(dialog, closeFn) {
   if (!dialog) return;
-  dialog.addEventListener("click", (event) => {
+  dialog.addEventListener("click", (event)=>{
     if (isBackdropClick(dialog, event)) {
       if (typeof closeFn === "function") closeFn();
       else closeDialog(dialog);
     }
   });
 }
-
 function parseTagsJSON(value) {
   if (Array.isArray(value)) {
-    return value
-      .filter((v) => typeof v === "string" || typeof v === "number")
-      .map((v) => String(v));
+    return value.filter((v)=>typeof v === "string" || typeof v === "number").map((v)=>String(v));
   }
   try {
     const parsed = JSON.parse(value || "[]");
     if (!Array.isArray(parsed)) return [];
-    return parsed
-      .filter((v) => typeof v === "string" || typeof v === "number")
-      .map((v) => String(v));
+    return parsed.filter((v)=>typeof v === "string" || typeof v === "number").map((v)=>String(v));
   } catch (_) {
     return [];
   }
 }
-
 function sanitizeFilenamePart(value) {
-  return String(value || "")
-    .trim()
-    .replace(/\s+/g, "_")
-    .replace(/[^\p{L}\p{N}_]/gu, "");
+  return String(value || "").trim().replace(/\s+/g, "_").replace(/[^\p{L}\p{N}_]/gu, "");
 }
-
 function getMemeImageURL(mediaUrl) {
   const value = String(mediaUrl || "");
   if (value.startsWith("http")) return value;
   return "https://imgs.qasrelmemez.com" + value;
 }
-
 /* --------------------------------------------------------------------------
  * Meme cards: mobile controls, download, share
  * -------------------------------------------------------------------------- */
-
 const shareIconState = new WeakMap();
 const downloadIconState = new WeakMap();
 const shareTimers = new WeakMap();
-
 function closeAllMobileControls() {
-  document
-    .querySelectorAll('[data-meme-card][data-mobile-controls-open="true"]')
-    .forEach((card) => {
-      card.removeAttribute("data-mobile-controls-open");
-    });
+  document.querySelectorAll('[data-meme-card][data-mobile-controls-open="true"]').forEach((card)=>{
+    card.removeAttribute("data-mobile-controls-open");
+  });
 }
-
 function setShareSuccessIcon(anchor) {
   if (!anchor) return;
   if (!shareIconState.has(anchor)) {
@@ -443,14 +430,12 @@ function setShareSuccessIcon(anchor) {
   }
   const previousTimer = shareTimers.get(anchor);
   if (previousTimer) window.clearTimeout(previousTimer);
-  anchor.replaceChildren(
-    createClipboardCheckIcon("mx-auto animate-fade-in-scale", 20)
-  );
-  const timer = window.setTimeout(() => {
+  anchor.replaceChildren(createClipboardCheckIcon("mx-auto animate-fade-in-scale", 20));
+  const timer = window.setTimeout(()=>{
     if (!anchor.isConnected) return;
     const original = shareIconState.get(anchor);
     if (original && original.length) {
-      anchor.replaceChildren(...original.map((node) => node.cloneNode(true)));
+      anchor.replaceChildren(...original.map((node)=>node.cloneNode(true)));
     } else {
       anchor.replaceChildren(createShareIcon("mx-auto", 20));
     }
@@ -458,18 +443,16 @@ function setShareSuccessIcon(anchor) {
   }, 1500);
   shareTimers.set(anchor, timer);
 }
-
 function restoreDownloadButton(button) {
   if (!button) return;
   const saved = downloadIconState.get(button);
   if (saved && saved.length) {
-    button.replaceChildren(...saved.map((node) => node.cloneNode(true)));
+    button.replaceChildren(...saved.map((node)=>node.cloneNode(true)));
   }
   downloadIconState.delete(button);
   button.dataset.downloading = "false";
   button.disabled = false;
 }
-
 function setDownloadBusy(button) {
   if (!button) return;
   if (!downloadIconState.has(button)) {
@@ -480,7 +463,6 @@ function setDownloadBusy(button) {
   const spinner = createLoaderIcon("mx-auto animate-spin", 20);
   button.replaceChildren(spinner);
 }
-
 function triggerAnchorDownload(href, filename, { newTab = false } = {}) {
   const anchor = document.createElement("a");
   anchor.href = href;
@@ -494,13 +476,11 @@ function triggerAnchorDownload(href, filename, { newTab = false } = {}) {
   anchor.click();
   anchor.remove();
 }
-
 function handleCardDownload(event, button) {
   event.preventDefault();
   event.stopPropagation();
   if (!button) return;
   if (button.dataset.downloading === "true" || button.disabled) return;
-
   const card = button.closest("[data-meme-card]");
   if (!card) return;
   const memeId = card.dataset.memeId || "";
@@ -513,39 +493,32 @@ function handleCardDownload(event, button) {
     const dotIndex = lastSegment.lastIndexOf(".");
     if (dotIndex > 0) extension = lastSegment.slice(dotIndex + 1);
   }
-  extension =
-    extension.replace(/^\./, "").replace(/[^\p{L}\p{N}]/gu, "") || "png";
+  extension = extension.replace(/^\./, "").replace(/[^\p{L}\p{N}]/gu, "") || "png";
   const tags = parseTagsJSON(card.dataset.tags);
-
   const namePart = sanitizeFilenamePart(name);
-  const tagsPart = tags
-    .map((tag) => sanitizeFilenamePart(tag.toLowerCase()))
-    .filter(Boolean)
-    .join("_");
-  const filename = `qasrelmemez_${namePart}${
-    tagsPart ? "_" + tagsPart : ""
-  }.${extension}`;
-
+  const tagsPart = tags.map((tag)=>sanitizeFilenamePart(tag.toLowerCase())).filter(Boolean).join("_");
+  const filename = `qasrelmemez_${namePart}${tagsPart ? "_" + tagsPart : ""}.${extension}`;
   trackDownload(memeId);
-  sendEvent("meme_download", { meme_id: memeId });
-
+  sendEvent("meme_download", {
+    meme_id: memeId
+  });
   setDownloadBusy(button);
-
-  const finish = () => {
-    window.setTimeout(() => restoreDownloadButton(button), 1000);
+  const finish = ()=>{
+    window.setTimeout(()=>restoreDownloadButton(button), 1000);
   };
-
-  (async () => {
+  (async ()=>{
     try {
       if (!imageUrl) throw new Error("Missing image URL");
-      const response = await fetch(imageUrl, { method: "GET" });
+      const response = await fetch(imageUrl, {
+        method: "GET"
+      });
       if (!response.ok) throw new Error(`Image fetch failed: ${response.status}`);
       const blob = await response.blob();
       const objectUrl = URL.createObjectURL(blob);
       try {
         triggerAnchorDownload(objectUrl, filename);
-      } finally {
-        window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+      } finally{
+        window.setTimeout(()=>URL.revokeObjectURL(objectUrl), 1000);
       }
     } catch (err) {
       console.warn("Error downloading meme, falling back to direct link:", err);
@@ -553,23 +526,21 @@ function handleCardDownload(event, button) {
         try {
           // Use a new tab so a browser ignoring download never navigates the
           // current page away.
-          triggerAnchorDownload(imageUrl, filename, { newTab: true });
+          triggerAnchorDownload(imageUrl, filename, {
+            newTab: true
+          });
         } catch (fallbackErr) {
           console.warn("Fallback download failed:", fallbackErr);
         }
       }
-    } finally {
+    } finally{
       finish();
     }
   })();
 }
-
 async function copyTextToClipboard(text) {
   try {
-    if (
-      navigator.clipboard &&
-      typeof navigator.clipboard.writeText === "function"
-    ) {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
       await navigator.clipboard.writeText(text);
       return true;
     }
@@ -587,10 +558,7 @@ async function copyTextToClipboard(text) {
     document.body.appendChild(textarea);
     textarea.focus();
     textarea.select();
-    const copied =
-      typeof document.execCommand === "function"
-        ? document.execCommand("copy")
-        : false;
+    const copied = typeof document.execCommand === "function" ? document.execCommand("copy") : false;
     textarea.remove();
     return copied;
   } catch (err) {
@@ -598,7 +566,6 @@ async function copyTextToClipboard(text) {
     return false;
   }
 }
-
 async function handleCardShare(event, anchor) {
   event.preventDefault();
   event.stopPropagation();
@@ -607,41 +574,35 @@ async function handleCardShare(event, anchor) {
   if (!card) return;
   const memeId = card.dataset.memeId || "";
   const shareURL = `https://qasrelmemez.com/meme/${encodeURIComponent(memeId)}`;
-
   trackShare(memeId);
-  sendEvent("meme_share", { meme_id: memeId });
-
+  sendEvent("meme_share", {
+    meme_id: memeId
+  });
   const copied = await copyTextToClipboard(shareURL);
   if (copied) setShareSuccessIcon(anchor);
 }
-
 function initCards() {
-  document.addEventListener("click", (event) => {
+  document.addEventListener("click", (event)=>{
     const target = event.target;
     if (!(target instanceof Element)) return;
-
     const downloadButton = target.closest('[data-action="download"]');
     if (downloadButton) {
       handleCardDownload(event, downloadButton);
       return;
     }
-
     const shareAnchor = target.closest('[data-action="share"]');
     if (shareAnchor) {
       handleCardShare(event, shareAnchor);
       return;
     }
-
     const card = target.closest("[data-meme-card]");
     if (!card) {
       closeAllMobileControls();
       return;
     }
-
     if (target.closest("a, button, input, textarea, select")) {
       return;
     }
-
     const wasOpen = card.getAttribute("data-mobile-controls-open") === "true";
     closeAllMobileControls();
     if (!wasOpen) {
@@ -649,61 +610,50 @@ function initCards() {
     }
   });
 }
-
 /* --------------------------------------------------------------------------
  * Timeline infinite scrolling
  * -------------------------------------------------------------------------- */
-
 const timelineControllers = [];
-
 const MASONRY_COLUMN_WIDTH = 350;
 const MASONRY_GAP = 10;
-
 function createTimelineMasonry(root) {
   let columns = [];
   let items = [];
   let columnCount = 0;
   let resizeObserver = null;
   let resizeFrame = 0;
-
   function columnCountForWidth(width) {
-    const count = Math.floor(
-      (width + MASONRY_GAP) / (MASONRY_COLUMN_WIDTH + MASONRY_GAP)
-    );
+    const count = Math.floor((width + MASONRY_GAP) / (MASONRY_COLUMN_WIDTH + MASONRY_GAP));
     return count > 0 ? count : 1;
   }
-
   function currentWidth() {
     const rect = root.getBoundingClientRect();
     return rect && rect.width ? rect.width : root.clientWidth || 0;
   }
-
   function collectItems() {
     const domItems = Array.from(root.querySelectorAll(".timeline-item"));
     const remaining = new Set(domItems);
     const ordered = [];
-    for (const item of items) {
+    for (const item of items){
       if (remaining.has(item)) {
         ordered.push(item);
         remaining.delete(item);
       }
     }
-    for (const item of domItems) {
+    for (const item of domItems){
       if (remaining.has(item)) ordered.push(item);
     }
     items = ordered;
     return ordered;
   }
-
   function columnHeight(column) {
     return column ? column.getBoundingClientRect().height : 0;
   }
-
   function shortestColumn() {
     if (columns.length === 0) return null;
     let best = columns[0];
     let bestHeight = columnHeight(best);
-    for (let i = 1; i < columns.length; i += 1) {
+    for(let i = 1; i < columns.length; i += 1){
       const height = columnHeight(columns[i]);
       if (height < bestHeight) {
         best = columns[i];
@@ -712,20 +662,18 @@ function createTimelineMasonry(root) {
     }
     return best;
   }
-
   function placeItems(list) {
-    for (const item of list) {
+    for (const item of list){
       const column = shortestColumn();
       if (!column) return;
       column.appendChild(item);
     }
   }
-
   function buildColumns(count) {
     root.replaceChildren();
     columns = [];
     const fragment = document.createDocumentFragment();
-    for (let i = 0; i < count; i += 1) {
+    for(let i = 0; i < count; i += 1){
       const column = document.createElement("div");
       column.className = "timeline-column";
       column.dataset.timelineColumn = "";
@@ -736,20 +684,18 @@ function createTimelineMasonry(root) {
     columnCount = count;
     root.dataset.masonryReady = "true";
   }
-
-  function relayout(extraItems) {
+  function relayout(extraItems = []) {
     const next = collectItems().slice();
     if (extraItems && extraItems.length > 0) {
-      for (const item of extraItems) next.push(item);
+      for (const item of extraItems)next.push(item);
     }
     buildColumns(columnCountForWidth(currentWidth()));
     items = next;
     placeItems(next);
   }
-
   function scheduleResizeCheck() {
     if (resizeFrame) return;
-    const run = () => {
+    const run = ()=>{
       resizeFrame = 0;
       const count = columnCountForWidth(currentWidth());
       if (columns.length === 0 || count !== columnCount) {
@@ -762,7 +708,6 @@ function createTimelineMasonry(root) {
       resizeFrame = window.setTimeout(run, 16);
     }
   }
-
   function init() {
     items = Array.from(root.querySelectorAll(".timeline-item"));
     relayout();
@@ -775,32 +720,30 @@ function createTimelineMasonry(root) {
       }
     }
     if (!resizeObserver) {
-      window.addEventListener("resize", scheduleResizeCheck, { passive: true });
+      window.addEventListener("resize", scheduleResizeCheck, {
+        passive: true
+      });
     }
   }
-
   function append(newItems) {
     if (!newItems || newItems.length === 0) return;
     const count = columnCountForWidth(currentWidth());
-    if (
-      !root.dataset.masonryReady ||
-      columns.length === 0 ||
-      count !== columnCount
-    ) {
+    if (!root.dataset.masonryReady || columns.length === 0 || count !== columnCount) {
       relayout(newItems);
       return;
     }
-    for (const item of newItems) {
+    for (const item of newItems){
       const column = shortestColumn();
       if (!column) {
-        relayout([item]);
+        relayout([
+          item
+        ]);
         continue;
       }
       items.push(item);
       column.appendChild(item);
     }
   }
-
   function reset() {
     items = [];
     columns = [];
@@ -808,12 +751,12 @@ function createTimelineMasonry(root) {
     root.removeAttribute("data-masonry-ready");
     root.replaceChildren();
   }
-
   init();
-
-  return { append, reset };
+  return {
+    append,
+    reset
+  };
 }
-
 function createTimelineController(root) {
   const masonry = createTimelineMasonry(root);
   const scope = root.closest("section") || root.parentElement || document;
@@ -821,7 +764,6 @@ function createTimelineController(root) {
   const loader = scope.querySelector("[data-timeline-loader]");
   const errorEl = scope.querySelector("[data-timeline-error]");
   const retryButton = scope.querySelector("[data-timeline-retry]");
-
   const state = {
     root,
     sentinel,
@@ -829,11 +771,7 @@ function createTimelineController(root) {
     errorEl,
     retryButton,
     admin: root.dataset.admin === "true",
-    noInfinite:
-      root.hasAttribute("data-no-infinite") &&
-      root.dataset.noInfinite !== "false"
-        ? true
-        : root.dataset.noInfinite === "true",
+    noInfinite: root.hasAttribute("data-no-infinite") && root.dataset.noInfinite !== "false" ? true : root.dataset.noInfinite === "true",
     sort: root.dataset.sort || "most_downloaded",
     pageSize: parseInt(root.dataset.pageSize || "20", 10) || 20,
     page: parseInt(root.dataset.page || "0", 10) || 0,
@@ -846,53 +784,48 @@ function createTimelineController(root) {
     requestSeq: 0,
     abortController: null,
     observer: null,
-    onScroll: null,
+    onScroll: null
   };
-
   function stateStopped(el) {
     return el.dataset.admin === "true";
   }
-
   function showLoader(show) {
     if (loader) loader.hidden = !show;
   }
-
   function showError(show) {
     if (errorEl) errorEl.hidden = !show;
   }
-
   function disconnectObserver() {
     if (state.observer) {
       try {
         state.observer.disconnect();
       } catch (_) {
-        // ignore
+      // ignore
       }
       state.observer = null;
     }
   }
-
   function removeScrollListeners() {
     if (state.onScroll) {
       window.removeEventListener("scroll", state.onScroll);
       window.removeEventListener("resize", state.onScroll);
     }
   }
-
   function setupObserver() {
     disconnectObserver();
     if (!state.sentinel) return;
     if (typeof window.IntersectionObserver === "function") {
       try {
-        state.observer = new window.IntersectionObserver(
-          (entries) => {
-            if (!state.started || state.stopped) return;
-            if (entries.some((entry) => entry.isIntersecting)) {
-              loadNextPage();
-            }
-          },
-          { root: null, rootMargin: "400px 0px", threshold: 0.01 }
-        );
+        state.observer = new window.IntersectionObserver((entries)=>{
+          if (!state.started || state.stopped) return;
+          if (entries.some((entry)=>entry.isIntersecting)) {
+            loadNextPage();
+          }
+        }, {
+          root: null,
+          rootMargin: "400px 0px",
+          threshold: 0.01
+        });
         state.observer.observe(state.sentinel);
       } catch (err) {
         console.warn("IntersectionObserver failed:", err);
@@ -900,29 +833,22 @@ function createTimelineController(root) {
       }
     }
   }
-
   function checkSentinelPosition() {
     if (!state.started || state.stopped || !state.sentinel) return;
     if (!state.hasMore || state.loading || state.error) return;
     try {
       const rect = state.sentinel.getBoundingClientRect();
-      const viewportHeight =
-        window.innerHeight ||
-        (document.documentElement &&
-          document.documentElement.clientHeight) ||
-        0;
+      const viewportHeight = window.innerHeight || document.documentElement && document.documentElement.clientHeight || 0;
       if (rect.top <= viewportHeight + 200) {
         loadNextPage();
       }
     } catch (_) {
-      // ignore
+    // ignore
     }
   }
-
   async function loadNextPage() {
     if (!state.started || state.stopped) return;
     if (state.loading || state.error || !state.hasMore) return;
-
     const nextPage = state.page + 1;
     let token = "";
     if (state.admin) {
@@ -932,39 +858,30 @@ function createTimelineController(root) {
         return;
       }
     }
-
     const requestId = ++state.requestSeq;
     if (state.abortController) {
       try {
         state.abortController.abort();
       } catch (_) {
-        // ignore
+      // ignore
       }
     }
-    const controller =
-      typeof AbortController === "function" ? new AbortController() : null;
+    const controller = typeof AbortController === "function" ? new AbortController() : null;
     state.abortController = controller;
     state.loading = true;
     showLoader(true);
     showError(false);
-
     const base = state.admin ? "/partials/admin/memes" : "/partials/memes";
-    const url = `${base}?page=${encodeURIComponent(
-      String(nextPage)
-    )}&pageSize=${encodeURIComponent(String(state.pageSize))}&sort=${encodeURIComponent(
-      state.sort
-    )}`;
+    const url = `${base}?page=${encodeURIComponent(String(nextPage))}&pageSize=${encodeURIComponent(String(state.pageSize))}&sort=${encodeURIComponent(state.sort)}`;
     const headers = {};
     if (state.admin) headers.Authorization = `Bearer ${token}`;
-
     let loaded = false;
     try {
       const response = await fetch(url, {
         method: "GET",
         headers,
-        signal: controller ? controller.signal : undefined,
+        signal: controller ? controller.signal : undefined
       });
-
       if (requestId !== state.requestSeq || state.stopped) return;
       if (response.status === 401 && state.admin) {
         handleAdminUnauthorized();
@@ -975,30 +892,22 @@ function createTimelineController(root) {
       }
       const html = await response.text();
       if (requestId !== state.requestSeq || state.stopped) return;
-
       const doc = new DOMParser().parseFromString(html, "text/html");
-      const fragmentRoot =
-        doc.querySelector("[data-fragment]") ||
-        doc.querySelector(".timeline-masonry") ||
-        doc.body;
+      const fragmentRoot = doc.querySelector("[data-fragment]") || doc.querySelector(".timeline-masonry") || doc.body;
       if (!fragmentRoot || !doc.body) {
         throw new Error("Invalid timeline fragment");
       }
-
-      const items = Array.from(
-        fragmentRoot.querySelectorAll(".timeline-item")
-      );
+      const items = Array.from(fragmentRoot.querySelectorAll(".timeline-item"));
       if (items.length === 0) {
         state.hasMore = false;
         state.root.dataset.hasMore = "false";
       } else {
         const imported = [];
-        for (const item of items) {
+        for (const item of items){
           imported.push(document.importNode(item, true));
         }
         masonry.append(imported);
       }
-
       const fragPage = parseInt(fragmentRoot.dataset.page || "", 10);
       if (!Number.isNaN(fragPage) && fragPage > 0) {
         state.page = fragPage;
@@ -1006,13 +915,11 @@ function createTimelineController(root) {
         state.page = nextPage;
       }
       state.root.dataset.page = String(state.page);
-
       const fragTotal = parseInt(fragmentRoot.dataset.totalPages || "", 10);
       if (!Number.isNaN(fragTotal)) {
         state.totalPages = fragTotal;
         state.root.dataset.totalPages = String(fragTotal);
       }
-
       const hasMoreAttr = fragmentRoot.dataset.hasMore;
       if (hasMoreAttr === "true" || hasMoreAttr === "false") {
         state.hasMore = hasMoreAttr === "true";
@@ -1030,7 +937,7 @@ function createTimelineController(root) {
       console.warn("Failed to load timeline page:", err);
       state.error = true;
       showError(true);
-    } finally {
+    } finally{
       if (requestId === state.requestSeq) {
         state.loading = false;
         showLoader(false);
@@ -1044,11 +951,9 @@ function createTimelineController(root) {
       }
     }
   }
-
   function onScrollOrResize() {
     checkSentinelPosition();
   }
-
   function start() {
     if (state.noInfinite || !state.sentinel) return;
     if (state.started && !state.stopped) return;
@@ -1063,11 +968,14 @@ function createTimelineController(root) {
     }
     setupObserver();
     state.onScroll = onScrollOrResize;
-    window.addEventListener("scroll", state.onScroll, { passive: true });
-    window.addEventListener("resize", state.onScroll, { passive: true });
+    window.addEventListener("scroll", state.onScroll, {
+      passive: true
+    });
+    window.addEventListener("resize", state.onScroll, {
+      passive: true
+    });
     window.setTimeout(checkSentinelPosition, 0);
   }
-
   function stop() {
     state.started = false;
     state.stopped = true;
@@ -1076,7 +984,7 @@ function createTimelineController(root) {
       try {
         state.abortController.abort();
       } catch (_) {
-        // ignore
+      // ignore
       }
       state.abortController = null;
     }
@@ -1085,7 +993,6 @@ function createTimelineController(root) {
     state.loading = false;
     showLoader(false);
   }
-
   function reset() {
     stop();
     state.page = 0;
@@ -1102,16 +1009,14 @@ function createTimelineController(root) {
     showError(false);
     showLoader(false);
   }
-
   if (retryButton) {
-    retryButton.addEventListener("click", () => {
+    retryButton.addEventListener("click", ()=>{
       if (state.loading || state.stopped) return;
       state.error = false;
       showError(false);
       loadNextPage();
     });
   }
-
   if (!state.noInfinite) {
     // Initial state: public timelines can start immediately; admin timelines
     // wait until authentication succeeds and the panel is shown.
@@ -1119,18 +1024,16 @@ function createTimelineController(root) {
       state.stopped = false;
     }
   }
-
   return {
     isAdmin: state.admin,
     noInfinite: state.noInfinite,
     start,
     stop,
-    reset,
+    reset
   };
 }
-
 function initTimelines() {
-  document.querySelectorAll("[data-timeline]").forEach((root) => {
+  document.querySelectorAll("[data-timeline]").forEach((root)=>{
     if (root.hasAttribute("data-timeline-initialized")) return;
     root.setAttribute("data-timeline-initialized", "true");
     const controller = createTimelineController(root);
@@ -1140,50 +1043,37 @@ function initTimelines() {
     }
   });
 }
-
 function startAdminTimelines() {
-  for (const controller of timelineControllers) {
+  for (const controller of timelineControllers){
     if (controller.isAdmin) controller.start();
   }
 }
-
 function stopAndResetAdminTimelines() {
-  for (const controller of timelineControllers) {
+  for (const controller of timelineControllers){
     if (controller.isAdmin) controller.reset();
   }
 }
-
 /* --------------------------------------------------------------------------
  * Search page: analytics and tag overflow arrows
  * -------------------------------------------------------------------------- */
-
 function initSearchPage() {
   const searchPage = document.querySelector("[data-search-page]");
   if (!searchPage) return;
-
   let sentAnalytics = false;
   const analyticsQuery = searchPage.dataset.analyticsQuery;
   if (!sentAnalytics && analyticsQuery !== undefined && analyticsQuery !== null) {
     sentAnalytics = true;
-    sendEvent("memes_search", { query: analyticsQuery });
+    sendEvent("memes_search", {
+      query: analyticsQuery
+    });
   }
-
   const track = searchPage.querySelector("[data-tags-track]");
   if (!track) return;
-  const arrows = Array.from(
-    searchPage.querySelectorAll("[data-tags-arrow]")
-  );
+  const arrows = Array.from(searchPage.querySelectorAll("[data-tags-arrow]"));
   if (arrows.length === 0) return;
-
   function getScreenWidth() {
-    return (
-      (window.screen && window.screen.width) ||
-      window.innerWidth ||
-      (document.documentElement && document.documentElement.clientWidth) ||
-      0
-    );
+    return window.screen && window.screen.width || window.innerWidth || document.documentElement && document.documentElement.clientWidth || 0;
   }
-
   function updateArrows() {
     const viewport = getScreenWidth();
     const wasAbsolute = track.classList.contains("absolute");
@@ -1203,25 +1093,19 @@ function initSearchPage() {
       track.classList.remove("absolute");
       track.style.left = "";
     }
-    for (const arrow of arrows) {
+    for (const arrow of arrows){
       arrow.hidden = !overflow;
     }
   }
-
   function shiftTrack(direction) {
     try {
       const screenWidth = getScreenWidth();
-      const incremV = (window.screen && window.screen.width
-        ? window.screen.width
-        : screenWidth) / 2;
+      const incremV = (window.screen && window.screen.width ? window.screen.width : screenWidth) / 2;
       const increment = Number.isFinite(incremV) && incremV > 0 ? incremV : 0;
       const currentLeft = parseFloat(track.style.left);
       const left = Number.isFinite(currentLeft) ? currentLeft : 0;
       const computed = parseFloat(window.getComputedStyle(track).width);
-      const carouselWidth = Number.isFinite(computed) && computed > 0
-        ? computed
-        : track.scrollWidth || 0;
-
+      const carouselWidth = Number.isFinite(computed) && computed > 0 ? computed : track.scrollWidth || 0;
       if (direction === "right") {
         const minLeft = -carouselWidth + screenWidth - 140;
         const next = Math.max(left - increment, minLeft);
@@ -1234,23 +1118,19 @@ function initSearchPage() {
       console.warn("Failed to move tag row:", err);
     }
   }
-
-  for (const arrow of arrows) {
-    arrow.addEventListener("click", (event) => {
+  for (const arrow of arrows){
+    arrow.addEventListener("click", (event)=>{
       event.preventDefault();
       const direction = arrow.dataset.tagsArrow;
       shiftTrack(direction);
     });
   }
-
   updateArrows();
   window.addEventListener("resize", updateArrows);
 }
-
 /* --------------------------------------------------------------------------
  * Feedback dialog
  * -------------------------------------------------------------------------- */
-
 function initFeedbackDialog() {
   const dialog = document.querySelector("[data-feedback-dialog]");
   if (!dialog) return;
@@ -1258,7 +1138,6 @@ function initFeedbackDialog() {
   const closeButton = dialog.querySelector("[data-close-feedback]");
   let loaded = false;
   const src = String(dialog.dataset.src || "").trim();
-
   function openFeedback() {
     if (!src) return;
     if (dialog.open) return;
@@ -1269,12 +1148,10 @@ function initFeedbackDialog() {
     openDialog(dialog);
     sendEvent("open_feedback_form");
   }
-
   function closeFeedback() {
     closeDialog(dialog);
   }
-
-  document.addEventListener("click", (event) => {
+  document.addEventListener("click", (event)=>{
     const target = event.target;
     if (!(target instanceof Element)) return;
     if (target.closest("[data-open-feedback]")) {
@@ -1282,29 +1159,26 @@ function initFeedbackDialog() {
       openFeedback();
     }
   });
-
   if (closeButton) {
-    closeButton.addEventListener("click", (event) => {
+    closeButton.addEventListener("click", (event)=>{
       event.preventDefault();
       closeFeedback();
     });
   }
-
   initBackdropClose(dialog, closeFeedback);
 }
-
 /* --------------------------------------------------------------------------
  * Tag picker for meme upload/edit dialog
  * -------------------------------------------------------------------------- */
-
 function createTagPicker(root, onChange) {
   const input = root.querySelector("[data-tag-input]");
   const selectedEl = root.querySelector("[data-tag-selected]");
   const optionsEl = root.querySelector("[data-tag-options]");
   const clearButton = root.querySelector("[data-tag-clear]");
-
   let selected = [];
-  let options = DEFAULT_TAG_OPTIONS.map((opt) => ({ ...opt }));
+  let options = DEFAULT_TAG_OPTIONS.map((opt)=>({
+      ...opt
+    }));
   let visibleOptions = [];
   let activeIndex = -1;
   let isOpen = false;
@@ -1312,7 +1186,6 @@ function createTagPicker(root, onChange) {
   let abortController = null;
   let searchSeq = 0;
   let loading = false;
-
   function setDropdownOpen(open) {
     isOpen = open;
     if (input) input.setAttribute("aria-expanded", open ? "true" : "false");
@@ -1322,7 +1195,6 @@ function createTagPicker(root, onChange) {
     }
     if (open) renderOptions();
   }
-
   function closeDropdown() {
     if (!isOpen) return;
     isOpen = false;
@@ -1332,45 +1204,35 @@ function createTagPicker(root, onChange) {
       optionsEl.hidden = true;
     }
   }
-
   function normalizeValue(value) {
     return String(value || "").trim();
   }
-
   function isSelected(value) {
     const lower = value.toLowerCase();
-    return selected.some((tag) => tag.toLowerCase() === lower);
+    return selected.some((tag)=>tag.toLowerCase() === lower);
   }
-
   function notifyChange() {
     if (typeof onChange === "function") onChange(selected.slice());
   }
-
   function renderSelected() {
     if (!selectedEl) return;
     selectedEl.replaceChildren();
-    for (const tag of selected) {
-      const badge = createEl(
-        "span",
-        "inline-flex items-center gap-1 rounded-md bg-secondary px-2 py-0.5 text-sm text-secondary-foreground"
-      );
+    for (const tag of selected){
+      const badge = createEl("span", "inline-flex items-center gap-1 rounded-md bg-secondary px-2 py-0.5 text-sm text-secondary-foreground");
       badge.dataset.tagValue = tag;
       const label = createEl("span", "", tag);
       badge.appendChild(label);
       const remove = document.createElement("button");
       remove.type = "button";
-      remove.className =
-        "ml-1 rounded-full outline-none ring-offset-background focus:ring-2 focus:ring-ring focus:ring-offset-2";
+      remove.className = "ml-1 rounded-full outline-none ring-offset-background focus:ring-2 focus:ring-ring focus:ring-offset-2";
       remove.setAttribute("aria-label", `Remove ${tag}`);
       remove.dataset.tagRemove = tag;
-      remove.appendChild(
-        createXIcon("h-3 w-3 text-muted-foreground hover:text-foreground", 12)
-      );
-      remove.addEventListener("mousedown", (event) => {
+      remove.appendChild(createXIcon("h-3 w-3 text-muted-foreground hover:text-foreground", 12));
+      remove.addEventListener("mousedown", (event)=>{
         event.preventDefault();
         event.stopPropagation();
       });
-      remove.addEventListener("click", (event) => {
+      remove.addEventListener("click", (event)=>{
         event.preventDefault();
         event.stopPropagation();
         removeTag(tag);
@@ -1385,86 +1247,54 @@ function createTagPicker(root, onChange) {
       clearButton.classList.toggle("hidden", hide);
     }
   }
-
   function renderOptions() {
     if (!optionsEl) return;
     optionsEl.replaceChildren();
     const query = input ? input.value.trim() : "";
     const lower = query.toLowerCase();
-
     if (loading) {
-      const loadingEl = createEl(
-        "div",
-        "px-2 py-1.5 text-sm text-muted-foreground",
-        "Loading..."
-      );
+      const loadingEl = createEl("div", "px-2 py-1.5 text-sm text-muted-foreground", "Loading...");
       loadingEl.setAttribute("role", "presentation");
       optionsEl.appendChild(loadingEl);
       visibleOptions = [];
       return;
     }
-
-    const filtered = options
-      .filter(
-        (option) =>
-          !selected.some(
-            (tag) => tag.toLowerCase() === option.value.toLowerCase()
-          ) &&
-          (lower === "" || option.label.toLowerCase().includes(lower))
-      )
-      .map((option) => ({
+    const filtered = options.filter((option)=>!selected.some((tag)=>tag.toLowerCase() === option.value.toLowerCase()) && (lower === "" || option.label.toLowerCase().includes(lower))).map((option)=>({
         label: option.label,
         value: option.value,
-        creatable: false,
+        creatable: false
       }));
-
     visibleOptions = filtered;
-    const canCreate =
-      query.length > 0 &&
-      !options.some(
-        (option) => option.value.toLowerCase() === query.toLowerCase()
-      ) &&
-      !isSelected(query);
+    const canCreate = query.length > 0 && !options.some((option)=>option.value.toLowerCase() === query.toLowerCase()) && !isSelected(query);
     if (canCreate) {
       visibleOptions.push({
         label: `Create "${query}"`,
         value: query,
-        creatable: true,
+        creatable: true
       });
     }
-
     if (activeIndex >= visibleOptions.length) {
       activeIndex = visibleOptions.length - 1;
     }
-
     if (visibleOptions.length === 0) {
-      const empty = createEl(
-        "div",
-        "py-3 text-center text-sm text-muted-foreground",
-        "No results"
-      );
+      const empty = createEl("div", "py-3 text-center text-sm text-muted-foreground", "No results");
       empty.setAttribute("role", "presentation");
       optionsEl.appendChild(empty);
       return;
     }
-
-    visibleOptions.forEach((option, index) => {
+    visibleOptions.forEach((option, index)=>{
       const optionEl = document.createElement("div");
       optionEl.setAttribute("role", "option");
       optionEl.setAttribute("aria-selected", index === activeIndex ? "true" : "false");
       optionEl.dataset.tagOption = option.value;
       if (option.creatable) optionEl.dataset.creatable = "true";
-      optionEl.className = `px-2 py-1.5 text-sm rounded-sm cursor-pointer ${
-        index === activeIndex
-          ? "bg-accent text-accent-foreground"
-          : "hover:bg-accent hover:text-accent-foreground"
-      }`;
+      optionEl.className = `px-2 py-1.5 text-sm rounded-sm cursor-pointer ${index === activeIndex ? "bg-accent text-accent-foreground" : "hover:bg-accent hover:text-accent-foreground"}`;
       optionEl.textContent = option.label;
-      optionEl.addEventListener("mousedown", (event) => {
+      optionEl.addEventListener("mousedown", (event)=>{
         event.preventDefault();
         event.stopPropagation();
       });
-      optionEl.addEventListener("click", (event) => {
+      optionEl.addEventListener("click", (event)=>{
         event.preventDefault();
         event.stopPropagation();
         selectOption(index);
@@ -1472,15 +1302,11 @@ function createTagPicker(root, onChange) {
       optionsEl.appendChild(optionEl);
     });
   }
-
   function addTag(rawValue) {
-    const parts = String(rawValue || "")
-      .split(/[,،]/)
-      .map(normalizeValue)
-      .filter(Boolean);
+    const parts = String(rawValue || "").split(/[,،]/).map(normalizeValue).filter(Boolean);
     if (parts.length === 0) return false;
     let changed = false;
-    for (const value of parts) {
+    for (const value of parts){
       if (isSelected(value)) continue;
       selected.push(value);
       changed = true;
@@ -1494,11 +1320,10 @@ function createTagPicker(root, onChange) {
     }
     return changed;
   }
-
   function removeTag(value) {
     const lower = String(value).toLowerCase();
     const before = selected.length;
-    selected = selected.filter((tag) => tag.toLowerCase() !== lower);
+    selected = selected.filter((tag)=>tag.toLowerCase() !== lower);
     if (selected.length !== before) {
       activeIndex = -1;
       renderSelected();
@@ -1506,7 +1331,6 @@ function createTagPicker(root, onChange) {
       notifyChange();
     }
   }
-
   function clearTags() {
     if (selected.length === 0) return;
     selected = [];
@@ -1515,7 +1339,6 @@ function createTagPicker(root, onChange) {
     renderOptions();
     notifyChange();
   }
-
   function selectOption(index) {
     const option = visibleOptions[index];
     if (!option) return;
@@ -1524,7 +1347,6 @@ function createTagPicker(root, onChange) {
     addTag(value);
     if (input) input.focus();
   }
-
   function cancelPendingSearch() {
     if (debounceTimer) {
       window.clearTimeout(debounceTimer);
@@ -1534,79 +1356,77 @@ function createTagPicker(root, onChange) {
       try {
         abortController.abort();
       } catch (_) {
-        // ignore
+      // ignore
       }
       abortController = null;
     }
     searchSeq += 1;
   }
-
   function scheduleSearch() {
     cancelPendingSearch();
     loading = false;
     const raw = input ? input.value : "";
     const query = raw.trim();
     if (query.length < 3) {
-      options = DEFAULT_TAG_OPTIONS.map((opt) => ({ ...opt }));
+      options = DEFAULT_TAG_OPTIONS.map((opt)=>({
+          ...opt
+        }));
       activeIndex = -1;
       renderOptions();
       return;
     }
     const mySeq = searchSeq;
-    debounceTimer = window.setTimeout(async () => {
+    debounceTimer = window.setTimeout(async ()=>{
       debounceTimer = null;
-      const controller =
-        typeof AbortController === "function" ? new AbortController() : null;
+      const controller = typeof AbortController === "function" ? new AbortController() : null;
       abortController = controller;
       loading = true;
       activeIndex = -1;
       renderOptions();
       try {
-        const response = await fetch(
-          `/api/tags/search?query=${encodeURIComponent(query)}`,
-          { signal: controller ? controller.signal : undefined }
-        );
+        const response = await fetch(`/api/tags/search?query=${encodeURIComponent(query)}`, {
+          signal: controller ? controller.signal : undefined
+        });
         if (!response.ok) throw new Error("Failed to fetch tags");
         const data = await response.json();
         if (mySeq !== searchSeq) return;
         const tags = data && Array.isArray(data.tags) ? data.tags : null;
-        options = tags
-          ? tags.map((tag) => ({ label: String(tag), value: String(tag) }))
-          : DEFAULT_TAG_OPTIONS.map((opt) => ({ ...opt }));
+        options = tags ? tags.map((tag)=>({
+            label: String(tag),
+            value: String(tag)
+          })) : DEFAULT_TAG_OPTIONS.map((opt)=>({
+            ...opt
+          }));
         loading = false;
         renderOptions();
       } catch (err) {
         if (err && err.name === "AbortError") return;
         if (mySeq !== searchSeq) return;
         console.warn("Failed to fetch tags:", err);
-        options = DEFAULT_TAG_OPTIONS.map((opt) => ({ ...opt }));
+        options = DEFAULT_TAG_OPTIONS.map((opt)=>({
+            ...opt
+          }));
         loading = false;
         renderOptions();
-      } finally {
+      } finally{
         if (abortController === controller) abortController = null;
       }
     }, 200);
   }
-
   if (input) {
-    input.addEventListener("focus", () => {
+    input.addEventListener("focus", ()=>{
       setDropdownOpen(true);
       renderOptions();
     });
-    input.addEventListener("input", () => {
+    input.addEventListener("input", ()=>{
       if (!isOpen) setDropdownOpen(true);
       scheduleSearch();
     });
-    input.addEventListener("keydown", (event) => {
+    input.addEventListener("keydown", (event)=>{
       const key = event.key;
       if (key === "Enter" || key === "," || key === "،") {
         event.preventDefault();
-        if (
-          key === "Enter" &&
-          isOpen &&
-          activeIndex >= 0 &&
-          visibleOptions[activeIndex]
-        ) {
+        if (key === "Enter" && isOpen && activeIndex >= 0 && visibleOptions[activeIndex]) {
           selectOption(activeIndex);
         } else {
           addTag(input.value);
@@ -1634,8 +1454,7 @@ function createTagPicker(root, onChange) {
         event.preventDefault();
         if (!isOpen) setDropdownOpen(true);
         if (visibleOptions.length > 0) {
-          activeIndex =
-            activeIndex <= 0 ? visibleOptions.length - 1 : activeIndex - 1;
+          activeIndex = activeIndex <= 0 ? visibleOptions.length - 1 : activeIndex - 1;
           renderOptions();
         }
         return;
@@ -1649,55 +1468,48 @@ function createTagPicker(root, onChange) {
       }
     });
   }
-
   if (clearButton) {
-    clearButton.addEventListener("mousedown", (event) => {
+    clearButton.addEventListener("mousedown", (event)=>{
       event.preventDefault();
       event.stopPropagation();
     });
-    clearButton.addEventListener("click", (event) => {
+    clearButton.addEventListener("click", (event)=>{
       event.preventDefault();
       event.stopPropagation();
       clearTags();
       if (input) input.focus();
     });
   }
-
   const container = root.querySelector("div");
   if (container) {
-    container.addEventListener("click", (event) => {
+    container.addEventListener("click", (event)=>{
       if (!(event.target instanceof Element)) return;
-      if (
-        event.target.closest("button") ||
-        event.target.closest("[data-tag-options]")
-      ) {
+      if (event.target.closest("button") || event.target.closest("[data-tag-options]")) {
         return;
       }
       if (input) input.focus();
     });
   }
-
-  document.addEventListener("mousedown", (event) => {
+  document.addEventListener("mousedown", (event)=>{
     if (!isOpen) return;
     if (event.target instanceof Node && !root.contains(event.target)) {
       closeDropdown();
     }
   });
-  document.addEventListener("touchstart", (event) => {
+  document.addEventListener("touchstart", (event)=>{
     if (!isOpen) return;
     if (event.target instanceof Node && !root.contains(event.target)) {
       closeDropdown();
     }
   });
-
   return {
-    getSelected: () => selected.slice(),
-    setSelected(tags) {
+    getSelected: ()=>selected.slice(),
+    setSelected (tags) {
       cancelPendingSearch();
       loading = false;
       const seen = new Set();
       const next = [];
-      for (const raw of Array.isArray(tags) ? tags : []) {
+      for (const raw of Array.isArray(tags) ? tags : []){
         const value = normalizeValue(raw);
         if (!value) continue;
         const lower = value.toLowerCase();
@@ -1707,50 +1519,54 @@ function createTagPicker(root, onChange) {
       }
       selected = next;
       if (input) input.value = "";
-      options = DEFAULT_TAG_OPTIONS.map((opt) => ({ ...opt }));
+      options = DEFAULT_TAG_OPTIONS.map((opt)=>({
+          ...opt
+        }));
       activeIndex = -1;
       renderSelected();
       renderOptions();
       closeDropdown();
     },
-    reset() {
+    reset () {
       cancelPendingSearch();
       loading = false;
       selected = [];
       if (input) input.value = "";
-      options = DEFAULT_TAG_OPTIONS.map((opt) => ({ ...opt }));
+      options = DEFAULT_TAG_OPTIONS.map((opt)=>({
+          ...opt
+        }));
       activeIndex = -1;
       renderSelected();
       renderOptions();
       closeDropdown();
     },
     closeDropdown,
-    isOpen: () => isOpen,
+    isOpen: ()=>isOpen
   };
 }
-
 /* --------------------------------------------------------------------------
  * Image validation helpers
  * -------------------------------------------------------------------------- */
-
 function validateImageFile(file) {
-  return new Promise((resolve, reject) => {
+  return new Promise((resolve, reject)=>{
     if (!file || !file.type || !/^image\//.test(file.type)) {
       reject("File is not an image");
       return;
     }
     const reader = new FileReader();
-    reader.onload = (event) => {
+    reader.onload = (event)=>{
       const img = new Image();
-      img.onload = () => resolve(true);
-      img.onerror = () => reject("Invalid image file");
+      img.onload = ()=>resolve(true);
+      img.onerror = ()=>reject("Invalid image file");
       try {
-        img.src = event.target && event.target.result ? event.target.result : "";
+        const target = event.target;
+        const result = target && typeof target.result === "string" ? target.result : "";
+        img.src = result;
       } catch (_) {
         reject("Invalid image file");
       }
     };
-    reader.onerror = () => reject("Error reading file");
+    reader.onerror = ()=>reject("Error reading file");
     try {
       reader.readAsDataURL(file);
     } catch (_) {
@@ -1758,24 +1574,19 @@ function validateImageFile(file) {
     }
   });
 }
-
 /* --------------------------------------------------------------------------
  * Meme upload/edit dialog
  * -------------------------------------------------------------------------- */
-
 function initMemeDialog() {
   const dialog = document.getElementById("meme-dialog");
   if (!dialog) return;
   const form = dialog.querySelector("[data-meme-form]");
   if (!form) return;
-
   const nameInput = form.querySelector('input[name="name"]') || dialog.querySelector("#meme-name");
   const tagsInput = form.querySelector("[data-tag-input]") || dialog.querySelector("#meme-tags");
   const tagPickerRoot = form.querySelector("[data-tag-picker]");
-  const imageUrlInput =
-    form.querySelector('input[name="imageUrl"]') || dialog.querySelector("#meme-image-url");
-  const imageInput =
-    form.querySelector('input[name="image"]') || dialog.querySelector("#meme-image");
+  const imageUrlInput = form.querySelector('input[name="imageUrl"]') || dialog.querySelector("#meme-image-url");
+  const imageInput = form.querySelector('input[name="image"]') || dialog.querySelector("#meme-image");
   const previewImg = dialog.querySelector("[data-image-preview]");
   const uploadPlaceholder = dialog.querySelector("[data-upload-placeholder]");
   const titleEl = dialog.querySelector("[data-dialog-title]");
@@ -1787,7 +1598,6 @@ function initMemeDialog() {
   const successLink = dialog.querySelector("[data-success-link]");
   const submitButton = dialog.querySelector("[data-dialog-submit]");
   const closeButtons = Array.from(dialog.querySelectorAll("[data-close-dialog]"));
-
   const state = {
     mode: "upload",
     editId: "",
@@ -1795,52 +1605,42 @@ function initMemeDialog() {
     file: null,
     previewObjectUrl: "",
     submitting: false,
-    fileValidationSeq: 0,
+    fileValidationSeq: 0
   };
-
-  const tagPicker = tagPickerRoot
-    ? createTagPicker(tagPickerRoot, () => {
-        clearFieldError("tags");
-      })
-    : null;
-
+  const tagPicker = tagPickerRoot ? createTagPicker(tagPickerRoot, ()=>{
+    clearFieldError("tags");
+  }) : null;
   function fieldError(name) {
     return dialog.querySelector(`[data-error-for="${name}"]`);
   }
-
   function setFieldError(name, message) {
     const el = fieldError(name);
     if (!el) return;
     el.textContent = message || "";
     el.hidden = !message;
   }
-
   function clearFieldError(name) {
     setFieldError(name, "");
   }
-
   function clearAllFieldErrors() {
-    dialog.querySelectorAll("[data-error-for]").forEach((el) => {
+    dialog.querySelectorAll("[data-error-for]").forEach((el)=>{
       el.textContent = "";
       el.hidden = true;
     });
   }
-
   function setDialogError(show) {
     if (errorPanel) errorPanel.hidden = !show;
   }
-
   function revokePreviewUrl() {
     if (state.previewObjectUrl) {
       try {
         URL.revokeObjectURL(state.previewObjectUrl);
       } catch (_) {
-        // ignore
+      // ignore
       }
       state.previewObjectUrl = "";
     }
   }
-
   function clearFilePreview() {
     revokePreviewUrl();
     if (previewImg) {
@@ -1849,7 +1649,6 @@ function initMemeDialog() {
     }
     if (uploadPlaceholder) uploadPlaceholder.hidden = false;
   }
-
   function showFilePreview(file) {
     clearFilePreview();
     if (!file) return;
@@ -1864,31 +1663,19 @@ function initMemeDialog() {
       console.warn("Failed to create image preview:", err);
     }
   }
-
   function setDialogMode(mode, id) {
     state.mode = mode;
     dialog.dataset.mode = mode;
     dialog.dataset.editId = mode === "edit" ? String(id || "") : "";
     if (titleEl) {
-      titleEl.textContent =
-        mode === "edit"
-          ? `${t("uploadMeme", "edit-title", "Edit")} ${id}`
-          : t("uploadMeme", "title", "Upload Meme");
+      titleEl.textContent = mode === "edit" ? `${t("uploadMeme", "edit-title", "Edit")} ${id}` : t("uploadMeme", "title", "Upload Meme");
     }
     if (descriptionEl) {
-      descriptionEl.textContent =
-        mode === "edit"
-          ? t(
-              "uploadMeme",
-              "edit-description",
-              t("uploadMeme", "description", "Upload your favorite meme")
-            )
-          : t("uploadMeme", "description", "Upload your favorite meme");
+      descriptionEl.textContent = mode === "edit" ? t("uploadMeme", "edit-description", t("uploadMeme", "description", "Upload your favorite meme")) : t("uploadMeme", "description", "Upload your favorite meme");
     }
     if (duplicateEl) duplicateEl.hidden = mode === "edit";
     if (noteEl) noteEl.hidden = false;
   }
-
   function resetMemeDialog() {
     state.fileValidationSeq += 1;
     state.mode = "upload";
@@ -1899,7 +1686,7 @@ function initMemeDialog() {
     try {
       form.reset();
     } catch (_) {
-      // ignore
+    // ignore
     }
     if (imageInput) imageInput.value = "";
     if (nameInput) nameInput.value = "";
@@ -1918,7 +1705,6 @@ function initMemeDialog() {
     if (submitButton) submitButton.disabled = false;
     setDialogMode("upload", "");
   }
-
   function openUploadDialog() {
     resetMemeDialog();
     setDialogMode("upload", "");
@@ -1926,7 +1712,6 @@ function initMemeDialog() {
       sendEvent("open_upload_form");
     }
   }
-
   function openEditDialog({ id, name, tags, imageUrl }) {
     resetMemeDialog();
     state.editId = String(id || "");
@@ -1936,15 +1721,13 @@ function initMemeDialog() {
     if (imageUrlInput) imageUrlInput.value = state.originalImageUrl;
     if (tagPicker) tagPicker.setSelected(tags || []);
     if (openDialog(dialog)) {
-      // Dialog content is already populated.
+    // Dialog content is already populated.
     }
   }
-
   function closeMemeDialog() {
     closeDialog(dialog);
     resetMemeDialog();
   }
-
   function showSuccess(id) {
     if (form) form.hidden = true;
     if (successPanel) successPanel.hidden = false;
@@ -1960,34 +1743,23 @@ function initMemeDialog() {
     setDialogError(false);
     if (submitButton) submitButton.disabled = true;
   }
-
   function setSubmitting(loading) {
     state.submitting = loading;
     if (submitButton) submitButton.disabled = loading;
   }
-
   async function validateMemeForm() {
     clearAllFieldErrors();
     let valid = true;
-
     const name = nameInput ? nameInput.value : "";
     if (!name.trim()) {
-      setFieldError(
-        "name",
-        t("uploadMeme", "name-required", "Name is required")
-      );
+      setFieldError("name", t("uploadMeme", "name-required", "Name is required"));
       valid = false;
     }
-
     const tags = tagPicker ? tagPicker.getSelected() : [];
     if (tags.length === 0) {
-      setFieldError(
-        "tags",
-        t("uploadMeme", "tags-required", "At least one tag is required")
-      );
+      setFieldError("tags", t("uploadMeme", "tags-required", "At least one tag is required"));
       valid = false;
     }
-
     const imageUrl = imageUrlInput ? imageUrlInput.value.trim() : "";
     let urlValid = true;
     if (imageUrl !== "") {
@@ -2000,27 +1772,14 @@ function initMemeDialog() {
         urlValid = false;
       }
       if (!urlValid) {
-        setFieldError(
-          "imageUrl",
-          t("uploadMeme", "image-url-invalid", "Invalid URL")
-        );
+        setFieldError("imageUrl", t("uploadMeme", "image-url-invalid", "Invalid URL"));
         valid = false;
       }
     }
-
     const file = state.file || null;
     if (file) {
       if (file.size >= MAX_FILE_SIZE) {
-        setFieldError(
-          "image",
-          t(
-            "uploadMeme",
-            "image-too-big",
-            `Image too big, Your image must be less than ${Math.floor(
-              MAX_FILE_SIZE / 1000000
-            )} MB`
-          )
-        );
+        setFieldError("image", t("uploadMeme", "image-too-big", `Image too big, Your image must be less than ${Math.floor(MAX_FILE_SIZE / 1000000)} MB`));
         valid = false;
       } else if (!file.type || !/^image\//.test(file.type)) {
         setFieldError("image", t("uploadMeme", "invalid-image", "invalid image"));
@@ -2029,54 +1788,45 @@ function initMemeDialog() {
         try {
           await validateImageFile(file);
         } catch (_) {
-          setFieldError(
-            "image",
-            t("uploadMeme", "invalid-image", "invalid image")
-          );
+          setFieldError("image", t("uploadMeme", "invalid-image", "invalid image"));
           valid = false;
         }
       }
     }
-
     if (!file && imageUrl === "") {
-      setFieldError(
-        "imageOrUrl",
-        t(
-          "uploadMeme",
-          "image-or-url-required",
-          "You must provide an image url or upload an image"
-        )
-      );
+      setFieldError("imageOrUrl", t("uploadMeme", "image-or-url-required", "You must provide an image url or upload an image"));
       valid = false;
     }
-
     if (!valid) return null;
-    return { name, tags, imageUrl, file };
+    return {
+      name,
+      tags,
+      imageUrl,
+      file
+    };
   }
-
   async function submitUpload(values) {
     const body = new FormData();
-    body.append(
-      "meme",
-      JSON.stringify({
-        name: values.name,
-        media_url: values.imageUrl,
-        mime_type: values.file ? values.file.type : "image/jpeg",
-        tags: values.tags,
-      })
-    );
+    body.append("meme", JSON.stringify({
+      name: values.name,
+      media_url: values.imageUrl,
+      mime_type: values.file ? values.file.type : "image/jpeg",
+      tags: values.tags
+    }));
     if (values.file) {
       body.append("image", values.file, values.file.name || "image");
     }
-
     try {
-      const response = await fetch("/api/meme", { method: "POST", body });
+      const response = await fetch("/api/meme", {
+        method: "POST",
+        body
+      });
       if (!response.ok) {
         let text = "";
         try {
           text = await response.text();
         } catch (_) {
-          // ignore
+        // ignore
         }
         console.warn("Failed to upload meme:", response.status, text);
         setDialogError(true);
@@ -2094,10 +1844,7 @@ function initMemeDialog() {
           setSubmitting(false);
           return;
         }
-        const id =
-          data && typeof data === "object" && data.id !== undefined && data.id !== null
-            ? String(data.id)
-            : "";
+        const id = data && typeof data === "object" && data.id !== undefined && data.id !== null ? String(data.id) : "";
         showSuccess(id);
       } else {
         showSuccess("");
@@ -2108,7 +1855,6 @@ function initMemeDialog() {
       setSubmitting(false);
     }
   }
-
   async function submitEdit(values) {
     const token = getAdminToken();
     if (!token) {
@@ -2120,30 +1866,24 @@ function initMemeDialog() {
     let mediaUrl = values.imageUrl;
     if (values.file) mediaUrl = "";
     else if (mediaUrl === state.originalImageUrl) mediaUrl = "";
-
     const body = new FormData();
-    body.append(
-      "meme",
-      JSON.stringify({
-        name: values.name,
-        media_url: mediaUrl,
-        mime_type: values.file ? values.file.type : "image/jpeg",
-        tags: values.tags,
-      })
-    );
+    body.append("meme", JSON.stringify({
+      name: values.name,
+      media_url: mediaUrl,
+      mime_type: values.file ? values.file.type : "image/jpeg",
+      tags: values.tags
+    }));
     if (values.file) {
       body.append("image", values.file, values.file.name || "image");
     }
-
     try {
-      const response = await fetch(
-        `/api/admin/meme/${encodeURIComponent(editId)}`,
-        {
-          method: "PATCH",
-          headers: { Authorization: `Bearer ${token}` },
-          body,
-        }
-      );
+      const response = await fetch(`/api/admin/meme/${encodeURIComponent(editId)}`, {
+        method: "PATCH",
+        headers: {
+          Authorization: `Bearer ${token}`
+        },
+        body
+      });
       if (response.status === 401) {
         setSubmitting(false);
         handleAdminUnauthorized();
@@ -2154,7 +1894,7 @@ function initMemeDialog() {
         try {
           text = await response.text();
         } catch (_) {
-          // ignore
+        // ignore
         }
         console.warn("Failed to update meme:", response.status, text);
         setDialogError(true);
@@ -2169,8 +1909,7 @@ function initMemeDialog() {
       setSubmitting(false);
     }
   }
-
-  form.addEventListener("submit", async (event) => {
+  form.addEventListener("submit", async (event)=>{
     event.preventDefault();
     if (state.submitting) return;
     setDialogError(false);
@@ -2189,24 +1928,20 @@ function initMemeDialog() {
     if (state.mode === "edit") await submitEdit(values);
     else await submitUpload(values);
   });
-
   if (nameInput) {
-    nameInput.addEventListener("input", () => clearFieldError("name"));
+    nameInput.addEventListener("input", ()=>clearFieldError("name"));
   }
   if (imageUrlInput) {
-    imageUrlInput.addEventListener("input", () => {
+    imageUrlInput.addEventListener("input", ()=>{
       clearFieldError("imageUrl");
       clearFieldError("imageOrUrl");
     });
   }
   if (imageInput) {
-    imageInput.addEventListener("change", () => {
+    imageInput.addEventListener("change", ()=>{
       state.fileValidationSeq += 1;
       const mySeq = state.fileValidationSeq;
-      const file =
-        imageInput.files && imageInput.files.length > 0
-          ? imageInput.files[0]
-          : null;
+      const file = imageInput.files && imageInput.files.length > 0 ? imageInput.files[0] : null;
       state.file = file;
       clearFieldError("image");
       clearFieldError("imageOrUrl");
@@ -2216,45 +1951,29 @@ function initMemeDialog() {
       }
       showFilePreview(file);
       if (file.size >= MAX_FILE_SIZE) {
-        setFieldError(
-          "image",
-          t(
-            "uploadMeme",
-            "image-too-big",
-            `Image too big, Your image must be less than ${Math.floor(
-              MAX_FILE_SIZE / 1000000
-            )} MB`
-          )
-        );
+        setFieldError("image", t("uploadMeme", "image-too-big", `Image too big, Your image must be less than ${Math.floor(MAX_FILE_SIZE / 1000000)} MB`));
         return;
       }
       if (!file.type || !/^image\//.test(file.type)) {
         setFieldError("image", t("uploadMeme", "invalid-image", "invalid image"));
         return;
       }
-      validateImageFile(file)
-        .then(() => {
-          if (mySeq === state.fileValidationSeq) clearFieldError("image");
-        })
-        .catch(() => {
-          if (mySeq === state.fileValidationSeq) {
-            setFieldError(
-              "image",
-              t("uploadMeme", "invalid-image", "invalid image")
-            );
-          }
-        });
+      validateImageFile(file).then(()=>{
+        if (mySeq === state.fileValidationSeq) clearFieldError("image");
+      }).catch(()=>{
+        if (mySeq === state.fileValidationSeq) {
+          setFieldError("image", t("uploadMeme", "invalid-image", "invalid image"));
+        }
+      });
     });
   }
-
-  for (const button of closeButtons) {
-    button.addEventListener("click", (event) => {
+  for (const button of closeButtons){
+    button.addEventListener("click", (event)=>{
       event.preventDefault();
       closeMemeDialog();
     });
   }
-
-  dialog.addEventListener("cancel", (event) => {
+  dialog.addEventListener("cancel", (event)=>{
     if (tagPicker && tagPicker.isOpen()) {
       event.preventDefault();
       tagPicker.closeDropdown();
@@ -2263,14 +1982,11 @@ function initMemeDialog() {
     event.preventDefault();
     closeMemeDialog();
   });
-
-  dialog.addEventListener("close", () => {
+  dialog.addEventListener("close", ()=>{
     resetMemeDialog();
   });
-
   initBackdropClose(dialog, closeMemeDialog);
-
-  document.addEventListener("click", (event) => {
+  document.addEventListener("click", (event)=>{
     const target = event.target;
     if (!(target instanceof Element)) return;
     const opener = target.closest("[data-open-upload]");
@@ -2279,16 +1995,13 @@ function initMemeDialog() {
       openUploadDialog();
     }
   });
-
   // Expose the edit-mode opener to the admin module through the module-level
   // bridge; admin edit clicks are handled by initAdmin.
   openAdminEditDialog = openEditDialog;
 }
-
 /* --------------------------------------------------------------------------
  * Generator page
  * -------------------------------------------------------------------------- */
-
 function initGenerator() {
   const root = document.querySelector("[data-generator]");
   if (!root) return;
@@ -2305,23 +2018,24 @@ function initGenerator() {
   const rowTemplate = document.getElementById("text-editor-row");
   if (!canvas || !preview) return;
   const ctx = canvas.getContext("2d");
-
   const searchParams = new URLSearchParams(window.location.search);
   const queryImg = searchParams.get("img") || "";
   const sourceURL = root.dataset.img || queryImg || "";
   let imageURL = sourceURL;
-
   const defaultText = {
     text: "",
     x: 100,
     y: 100,
     fontSize: 24,
     bgColor: "rgba(255, 255, 255, 0)",
-    color: "#ffffff",
+    color: "#ffffff"
   };
-
   const state = {
-    textElements: [{ ...defaultText }],
+    textElements: [
+      {
+        ...defaultText
+      }
+    ],
     selected: -1,
     drag: null,
     topPadding: false,
@@ -2335,20 +2049,17 @@ function initGenerator() {
     imageLoadToken: 0,
     downloadBroken: false,
     fileObjectUrl: "",
-    loadedObjectUrls: [],
+    loadedObjectUrls: []
   };
-
   let fontLoadPromise = null;
-
   function fontString(fontSize) {
     return `bold ${fontSize}px El Messiri, El Messiri Fallback`;
   }
-
   function ensureFontLoaded() {
     if (fontLoadPromise) return fontLoadPromise;
-    const task = new Promise((resolve) => {
+    const task = new Promise((resolve)=>{
       let done = false;
-      const finish = () => {
+      const finish = ()=>{
         if (done) return;
         done = true;
         resolve();
@@ -2358,15 +2069,13 @@ function initGenerator() {
         if (document.fonts && typeof document.fonts.load === "function") {
           const loads = [
             document.fonts.load('bold 24px "El Messiri"'),
-            document.fonts.load('500 24px "El Messiri"'),
+            document.fonts.load('500 24px "El Messiri"')
           ];
           if (document.fonts.ready) loads.push(document.fonts.ready);
-          Promise.all(loads)
-            .catch(() => {})
-            .then(() => {
-              window.clearTimeout(timeout);
-              finish();
-            });
+          Promise.all(loads).catch(()=>{}).then(()=>{
+            window.clearTimeout(timeout);
+            finish();
+          });
         } else {
           window.clearTimeout(timeout);
           finish();
@@ -2379,19 +2088,18 @@ function initGenerator() {
     fontLoadPromise = task;
     return task;
   }
-
   function computeLayout() {
     const naturalWidth = state.naturalWidth || 1;
     const naturalHeight = state.naturalHeight || 1;
-    const baseHeight = (state.logicalWidth * naturalHeight) / naturalWidth;
+    const baseHeight = state.logicalWidth * naturalHeight / naturalWidth;
     const padding = 0.2 * baseHeight;
-    const totalHeight =
-      baseHeight +
-      (state.topPadding ? padding : 0) +
-      (state.bottomPadding ? padding : 0);
-    return { baseHeight, padding, totalHeight };
+    const totalHeight = baseHeight + (state.topPadding ? padding : 0) + (state.bottomPadding ? padding : 0);
+    return {
+      baseHeight,
+      padding,
+      totalHeight
+    };
   }
-
   function boundingRectanglePosition(e, context, logicalWidth, logicalHeight) {
     const fontSize = Number(e.fontSize) || 0;
     context.font = fontString(fontSize);
@@ -2399,37 +2107,25 @@ function initGenerator() {
     const h = fontSize + 2 * PADDING;
     const x = Math.max(0, Math.min(e.x - PADDING, logicalWidth - w));
     const y = Math.max(0, Math.min(e.y - PADDING, logicalHeight - h));
-    return { x, y, w, h };
+    return {
+      x,
+      y,
+      w,
+      h
+    };
   }
-
   function isPointInsideElement(x, y, element) {
     if (!ctx) return false;
-    const rect = boundingRectanglePosition(
-      element,
-      ctx,
-      state.logicalWidth,
-      state.logicalHeight
-    );
-    return (
-      rect.x <= x &&
-      x <= rect.x + rect.w &&
-      rect.y <= y &&
-      y <= rect.y + rect.h
-    );
+    const rect = boundingRectanglePosition(element, ctx, state.logicalWidth, state.logicalHeight);
+    return rect.x <= x && x <= rect.x + rect.w && rect.y <= y && y <= rect.y + rect.h;
   }
-
   function renderBorders() {
     if (!borders || !ctx) return;
     borders.replaceChildren();
     const logicalWidth = state.logicalWidth;
     const logicalHeight = state.logicalHeight || state.logicalWidth;
-    for (const element of state.textElements) {
-      const rect = boundingRectanglePosition(
-        element,
-        ctx,
-        logicalWidth,
-        logicalHeight
-      );
+    for (const element of state.textElements){
+      const rect = boundingRectanglePosition(element, ctx, logicalWidth, logicalHeight);
       const border = document.createElement("div");
       border.className = "meme-text-border hidden group-hover:block";
       border.style.width = `${Math.min(rect.w, logicalWidth)}px`;
@@ -2439,7 +2135,6 @@ function initGenerator() {
       borders.appendChild(border);
     }
   }
-
   function draw() {
     if (!ctx) {
       renderBorders();
@@ -2451,50 +2146,29 @@ function initGenerator() {
       renderBorders();
       return;
     }
-
-    const backingWidth = Math.max(
-      1,
-      Math.round(Math.min(state.naturalWidth, 2000))
-    );
+    const backingWidth = Math.max(1, Math.round(Math.min(state.naturalWidth, 2000)));
     const scale = backingWidth / state.logicalWidth;
     const backingHeight = Math.max(1, Math.round(state.logicalHeight * scale));
-
     canvas.width = backingWidth;
     canvas.height = backingHeight;
     canvas.style.width = `${state.logicalWidth}px`;
     canvas.style.height = `${state.logicalHeight}px`;
-
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
     ctx.clearRect(0, 0, state.logicalWidth, state.logicalHeight);
     ctx.fillStyle = "white";
     ctx.fillRect(0, 0, state.logicalWidth, state.logicalHeight);
-
     const topOffset = state.topPadding ? layout.padding : 0;
     try {
-      ctx.drawImage(
-        state.image,
-        0,
-        topOffset,
-        state.logicalWidth,
-        layout.baseHeight
-      );
+      ctx.drawImage(state.image, 0, topOffset, state.logicalWidth, layout.baseHeight);
     } catch (err) {
       console.warn("Failed to draw image on canvas:", err);
     }
-
-    for (const ele of state.textElements) {
+    for (const ele of state.textElements){
       const text = ele.text || "";
       if (!text) continue;
-      const rect = boundingRectanglePosition(
-        ele,
-        ctx,
-        state.logicalWidth,
-        state.logicalHeight
-      );
-
+      const rect = boundingRectanglePosition(ele, ctx, state.logicalWidth, state.logicalHeight);
       ctx.fillStyle = ele.bgColor;
       ctx.fillRect(rect.x, rect.y, rect.w, rect.h);
-
       ctx.fillStyle = ele.color;
       ctx.textAlign = "left";
       ctx.textBaseline = "top";
@@ -2511,12 +2185,8 @@ function initGenerator() {
     }
     renderBorders();
   }
-
   function updateLogicalWidth() {
-    const width = Math.max(
-      1,
-      Math.min((window.innerWidth || 720) - 20, 700)
-    );
+    const width = Math.max(1, Math.min((window.innerWidth || 720) - 20, 700));
     state.logicalWidth = width;
     if (!state.imageLoaded) {
       state.logicalHeight = width;
@@ -2524,39 +2194,31 @@ function initGenerator() {
       state.logicalHeight = computeLayout().totalHeight;
     }
   }
-
   function showImageError(message) {
     const existing = root.querySelector("[data-generator-error]");
     if (existing) existing.remove();
-    const errorEl = createEl(
-      "p",
-      "text-red-500 text-center my-2 mx-auto",
-      message || t("memeGenerator", "image-load-error", "Failed to load image")
-    );
+    const errorEl = createEl("p", "text-red-500 text-center my-2 mx-auto", message || t("memeGenerator", "image-load-error", "Failed to load image"));
     errorEl.dataset.generatorError = "true";
     errorEl.setAttribute("role", "alert");
     const container = preview.parentElement || root;
     container.appendChild(errorEl);
   }
-
   function clearImageError() {
     const existing = root.querySelector("[data-generator-error]");
     if (existing) existing.remove();
   }
-
   function revokeLoadedObjectUrls() {
-    for (const url of state.loadedObjectUrls) {
+    for (const url of state.loadedObjectUrls){
       try {
         URL.revokeObjectURL(url);
       } catch (_) {
-        // ignore
+      // ignore
       }
     }
     state.loadedObjectUrls = [];
   }
-
   function loadImageSource(url, crossOrigin) {
-    return new Promise((resolve, reject) => {
+    return new Promise((resolve, reject)=>{
       if (!url || typeof Image !== "function") {
         reject(new Error("No image"));
         return;
@@ -2564,20 +2226,20 @@ function initGenerator() {
       const img = new Image();
       if (crossOrigin) img.crossOrigin = "anonymous";
       let settled = false;
-      const timer = window.setTimeout(() => {
+      const timer = window.setTimeout(()=>{
         if (settled) return;
         settled = true;
         img.onload = null;
         img.onerror = null;
         reject(new Error("Image load timed out"));
       }, 10000);
-      img.onload = () => {
+      img.onload = ()=>{
         if (settled) return;
         settled = true;
         window.clearTimeout(timer);
         resolve(img);
       };
-      img.onerror = () => {
+      img.onerror = ()=>{
         if (settled) return;
         settled = true;
         window.clearTimeout(timer);
@@ -2592,12 +2254,14 @@ function initGenerator() {
       }
     });
   }
-
   async function loadImageWithFallback(url) {
     let lastError = null;
     try {
       const img = await loadImageSource(url, true);
-      return { image: img, objectUrl: null };
+      return {
+        image: img,
+        objectUrl: null
+      };
     } catch (err) {
       lastError = err;
     }
@@ -2609,12 +2273,15 @@ function initGenerator() {
         const objectUrl = URL.createObjectURL(blob);
         try {
           const img = await loadImageSource(objectUrl, false);
-          return { image: img, objectUrl };
+          return {
+            image: img,
+            objectUrl
+          };
         } catch (err) {
           try {
             URL.revokeObjectURL(objectUrl);
           } catch (_) {
-            // ignore
+          // ignore
           }
           throw err;
         }
@@ -2624,13 +2291,15 @@ function initGenerator() {
     }
     try {
       const img = await loadImageSource(url, false);
-      return { image: img, objectUrl: null };
+      return {
+        image: img,
+        objectUrl: null
+      };
     } catch (err) {
       lastError = err;
     }
     throw lastError || new Error("Image load failed");
   }
-
   async function loadImage(url) {
     const loadToken = ++state.imageLoadToken;
     state.imageLoaded = false;
@@ -2638,7 +2307,6 @@ function initGenerator() {
     if (downloadButton) downloadButton.disabled = true;
     clearImageError();
     if (!url) return;
-
     try {
       const { image, objectUrl } = await loadImageWithFallback(url);
       if (loadToken !== state.imageLoadToken) {
@@ -2646,7 +2314,7 @@ function initGenerator() {
           try {
             URL.revokeObjectURL(objectUrl);
           } catch (_) {
-            // ignore
+          // ignore
           }
         }
         return;
@@ -2654,14 +2322,8 @@ function initGenerator() {
       revokeLoadedObjectUrls();
       if (objectUrl) state.loadedObjectUrls.push(objectUrl);
       state.image = image;
-      state.naturalWidth = Math.max(
-        1,
-        Number(image.naturalWidth || image.width) || 1
-      );
-      state.naturalHeight = Math.max(
-        1,
-        Number(image.naturalHeight || image.height) || 1
-      );
+      state.naturalWidth = Math.max(1, Number(image.naturalWidth || image.width) || 1);
+      state.naturalHeight = Math.max(1, Number(image.naturalHeight || image.height) || 1);
       state.imageLoaded = true;
       await ensureFontLoaded();
       if (loadToken !== state.imageLoadToken) return;
@@ -2676,12 +2338,9 @@ function initGenerator() {
       state.imageLoaded = false;
       state.image = null;
       if (downloadButton) downloadButton.disabled = true;
-      showImageError(
-        t("memeGenerator", "image-load-error", "Failed to load image")
-      );
+      showImageError(t("memeGenerator", "image-load-error", "Failed to load image"));
     }
   }
-
   function createTextRow(index) {
     if (!textElementsContainer) return;
     let row = null;
@@ -2717,13 +2376,12 @@ function initGenerator() {
       bgBtn.appendChild(bgSwatch);
       row.append(textInput, range, colorBtn, bgBtn);
     }
-
     const element = state.textElements[index];
     const textInput = row.querySelector("[data-text-input]");
     const fontSizeInput = row.querySelector("[data-font-size]");
     if (textInput) {
       textInput.value = element ? element.text : "";
-      textInput.addEventListener("input", () => {
+      textInput.addEventListener("input", ()=>{
         const target = state.textElements[index];
         if (!target) return;
         target.text = textInput.value;
@@ -2732,7 +2390,7 @@ function initGenerator() {
     }
     if (fontSizeInput) {
       fontSizeInput.value = String(element ? element.fontSize : 24);
-      fontSizeInput.addEventListener("input", () => {
+      fontSizeInput.addEventListener("input", ()=>{
         const target = state.textElements[index];
         if (!target) return;
         let value = Number(fontSizeInput.value);
@@ -2742,19 +2400,15 @@ function initGenerator() {
         draw();
       });
     }
-
-    const pickerButtons = Array.from(
-      row.querySelectorAll("[data-color-picker]")
-    );
-    for (const button of pickerButtons) {
+    const pickerButtons = Array.from(row.querySelectorAll("[data-color-picker]"));
+    for (const button of pickerButtons){
       const kind = button.dataset.colorPicker === "bg" ? "bg" : "color";
       const swatch = button.querySelector("[data-color-swatch]");
       const current = state.textElements[index];
       if (swatch && current) {
-        swatch.style.backgroundColor =
-          kind === "color" ? current.color : current.bgColor;
+        swatch.style.backgroundColor = kind === "color" ? current.color : current.bgColor;
       }
-      button.addEventListener("click", (event) => {
+      button.addEventListener("click", (event)=>{
         event.preventDefault();
         event.stopPropagation();
         openColorPopover(button, swatch, index, kind);
@@ -2762,13 +2416,14 @@ function initGenerator() {
     }
     textElementsContainer.appendChild(row);
   }
-
   // Color popover state
   let activePopover = null;
   let activePopoverTrigger = null;
-
   function parseCssColor(input) {
-    const fallback = { hex: "#ffffff", alpha: 1 };
+    const fallback = {
+      hex: "#ffffff",
+      alpha: 1
+    };
     if (typeof input !== "string") return fallback;
     const value = input.trim();
     let match = value.match(/^#([0-9a-fA-F]{3})$/);
@@ -2776,27 +2431,28 @@ function initGenerator() {
       const h = match[1];
       return {
         hex: `#${h[0]}${h[0]}${h[1]}${h[1]}${h[2]}${h[2]}`.toLowerCase(),
-        alpha: 1,
+        alpha: 1
       };
     }
     match = value.match(/^#([0-9a-fA-F]{6})$/);
-    if (match) return { hex: `#${match[1]}`.toLowerCase(), alpha: 1 };
+    if (match) return {
+      hex: `#${match[1]}`.toLowerCase(),
+      alpha: 1
+    };
     match = value.match(/^#([0-9a-fA-F]{8})$/);
     if (match) {
       const hex = `#${match[1].slice(0, 6)}`.toLowerCase();
       const alpha = parseInt(match[1].slice(6, 8), 16) / 255;
-      return { hex, alpha };
+      return {
+        hex,
+        alpha
+      };
     }
-    match = value.match(
-      /^rgba?\(\s*([0-9.]+%?)\s*,\s*([0-9.]+%?)\s*,\s*([0-9.]+%?)(?:\s*,\s*([0-9.]+))?\s*\)$/i
-    );
+    match = value.match(/^rgba?\(\s*([0-9.]+%?)\s*,\s*([0-9.]+%?)\s*,\s*([0-9.]+%?)(?:\s*,\s*([0-9.]+))?\s*\)$/i);
     if (match) {
-      const channel = (part) => {
+      const channel = (part)=>{
         if (part.endsWith("%")) {
-          return Math.max(
-            0,
-            Math.min(255, Math.round((parseFloat(part) / 100) * 255))
-          );
+          return Math.max(0, Math.min(255, Math.round(parseFloat(part) / 100 * 255)));
         }
         return Math.max(0, Math.min(255, Math.round(parseFloat(part))));
       };
@@ -2806,16 +2462,18 @@ function initGenerator() {
       let alpha = match[4] !== undefined ? parseFloat(match[4]) : 1;
       if (!Number.isFinite(alpha)) alpha = 1;
       alpha = Math.max(0, Math.min(1, alpha));
-      const hex =
-        "#" +
-        [r, g, b]
-          .map((n) => n.toString(16).padStart(2, "0"))
-          .join("");
-      return { hex, alpha };
+      const hex = "#" + [
+        r,
+        g,
+        b
+      ].map((n)=>n.toString(16).padStart(2, "0")).join("");
+      return {
+        hex,
+        alpha
+      };
     }
     return fallback;
   }
-
   function formatCssColor(hex, alpha) {
     const normalized = String(hex || "#ffffff").toLowerCase();
     if (!/^#[0-9a-f]{6}$/.test(normalized)) return normalized;
@@ -2826,7 +2484,6 @@ function initGenerator() {
     const a = Math.round(Math.max(0, Math.min(1, alpha)) * 1000) / 1000;
     return `rgba(${r}, ${g}, ${b}, ${a})`;
   }
-
   function closeColorPopover() {
     if (activePopover && activePopover.parentNode) {
       activePopover.parentNode.removeChild(activePopover);
@@ -2834,7 +2491,6 @@ function initGenerator() {
     activePopover = null;
     activePopoverTrigger = null;
   }
-
   function openColorPopover(button, swatch, index, kind) {
     if (activePopover && activePopoverTrigger === button) {
       closeColorPopover();
@@ -2847,11 +2503,9 @@ function initGenerator() {
     let parsed = parseCssColor(initialValue);
     let currentHex = parsed.hex;
     let currentAlpha = parsed.alpha;
-
     const popover = createEl("div", "color-picker-popover");
     popover.dataset.colorPopover = kind;
     popover.style.position = "fixed";
-
     const palette = createEl("div", "grid grid-cols-6 gap-1 mb-2");
     const presetColors = [
       "#ffffff",
@@ -2865,7 +2519,7 @@ function initGenerator() {
       "#3b82f6",
       "#8b5cf6",
       "#ec4899",
-      "transparent",
+      "transparent"
     ];
     const nativeInput = document.createElement("input");
     nativeInput.type = "color";
@@ -2873,7 +2527,6 @@ function initGenerator() {
     nativeInput.dataset.colorNative = "";
     nativeInput.className = "w-full h-8 rounded border border-input bg-transparent cursor-pointer";
     nativeInput.setAttribute("aria-label", kind === "color" ? "Text color" : "Background color");
-
     const alphaWrap = createEl("label", "flex items-center gap-2 mt-2 text-xs");
     const alphaLabel = createEl("span", "", "Alpha");
     const alphaInput = document.createElement("input");
@@ -2884,13 +2537,8 @@ function initGenerator() {
     alphaInput.value = String(Math.round(currentAlpha * 100));
     alphaInput.dataset.colorAlpha = "";
     alphaInput.className = "flex-1";
-    const alphaValue = createEl(
-      "span",
-      "w-8 text-right",
-      String(Math.round(currentAlpha * 100))
-    );
+    const alphaValue = createEl("span", "w-8 text-right", String(Math.round(currentAlpha * 100)));
     alphaWrap.append(alphaLabel, alphaInput, alphaValue);
-
     function updateColor(nextHex, nextAlpha, syncInputs) {
       currentHex = nextHex;
       currentAlpha = Math.max(0, Math.min(1, nextAlpha));
@@ -2908,8 +2556,7 @@ function initGenerator() {
       }
       draw();
     }
-
-    for (const preset of presetColors) {
+    for (const preset of presetColors){
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "w-6 h-6 rounded border border-white/30 cursor-pointer";
@@ -2917,14 +2564,13 @@ function initGenerator() {
       btn.setAttribute("aria-label", preset === "transparent" ? "Transparent" : preset);
       if (preset === "transparent") {
         btn.style.backgroundColor = "transparent";
-        btn.style.backgroundImage =
-          "linear-gradient(45deg, #666 25%, transparent 25%), linear-gradient(-45deg, #666 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #666 75%), linear-gradient(-45deg, transparent 75%, #666 75%)";
+        btn.style.backgroundImage = "linear-gradient(45deg, #666 25%, transparent 25%), linear-gradient(-45deg, #666 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #666 75%), linear-gradient(-45deg, transparent 75%, #666 75%)";
         btn.style.backgroundSize = "8px 8px";
         btn.style.backgroundPosition = "0 0, 0 4px, 4px -4px, -4px 0px";
       } else {
         btn.style.backgroundColor = preset;
       }
-      btn.addEventListener("click", (event) => {
+      btn.addEventListener("click", (event)=>{
         event.preventDefault();
         event.stopPropagation();
         if (preset === "transparent") {
@@ -2936,20 +2582,17 @@ function initGenerator() {
       });
       palette.appendChild(btn);
     }
-
-    nativeInput.addEventListener("input", () => {
+    nativeInput.addEventListener("input", ()=>{
       const parsedNative = parseCssColor(nativeInput.value);
       updateColor(parsedNative.hex, currentAlpha, false);
     });
-    alphaInput.addEventListener("input", () => {
+    alphaInput.addEventListener("input", ()=>{
       const alpha = Number(alphaInput.value) / 100;
-      alphaValue.textContent = String(Math.round(alphaInput.value));
+      alphaValue.textContent = String(Math.round(Number(alphaInput.value)));
       updateColor(currentHex, Number.isFinite(alpha) ? alpha : 1, false);
     });
-
     popover.append(palette, nativeInput, alphaWrap);
     document.body.appendChild(popover);
-
     try {
       const rect = button.getBoundingClientRect();
       const viewportWidth = window.innerWidth || 1024;
@@ -2959,91 +2602,86 @@ function initGenerator() {
       popover.style.left = `${left}px`;
       popover.style.top = `${Math.max(8, top)}px`;
     } catch (_) {
-      // keep default positioning
+    // keep default positioning
     }
-
     activePopover = popover;
     activePopoverTrigger = button;
   }
-
-  document.addEventListener("mousedown", (event) => {
+  document.addEventListener("mousedown", (event)=>{
     if (!activePopover) return;
     const target = event.target;
     if (!(target instanceof Node)) return;
-    if (
-      activePopover.contains(target) ||
-      (activePopoverTrigger && activePopoverTrigger.contains(target))
-    ) {
+    if (activePopover.contains(target) || activePopoverTrigger && activePopoverTrigger.contains(target)) {
       return;
     }
     closeColorPopover();
   });
-  document.addEventListener("touchstart", (event) => {
+  document.addEventListener("touchstart", (event)=>{
     if (!activePopover) return;
     const target = event.target;
     if (!(target instanceof Node)) return;
-    if (
-      activePopover.contains(target) ||
-      (activePopoverTrigger && activePopoverTrigger.contains(target))
-    ) {
+    if (activePopover.contains(target) || activePopoverTrigger && activePopoverTrigger.contains(target)) {
       return;
     }
     closeColorPopover();
   });
-  document.addEventListener("keydown", (event) => {
+  document.addEventListener("keydown", (event)=>{
     if (event.key === "Escape" && activePopover) {
       closeColorPopover();
     }
   });
-
   function dragPoint(event) {
     if (!preview) return null;
     const rect = preview.getBoundingClientRect();
-    if (event.touches && event.touches.length > 0) {
-      return {
-        x: event.touches[0].clientX - rect.left,
-        y: event.touches[0].clientY - rect.top,
-        width: rect.width,
-        height: rect.height,
-      };
+    if ("touches" in event) {
+      const touch = event.touches[0];
+      if (touch) {
+        return {
+          x: touch.clientX - rect.left,
+          y: touch.clientY - rect.top,
+          width: rect.width,
+          height: rect.height
+        };
+      }
     }
-    if (event.changedTouches && event.changedTouches.length > 0) {
-      return {
-        x: event.changedTouches[0].clientX - rect.left,
-        y: event.changedTouches[0].clientY - rect.top,
-        width: rect.width,
-        height: rect.height,
-      };
+    if ("changedTouches" in event) {
+      const touch = event.changedTouches[0];
+      if (touch) {
+        return {
+          x: touch.clientX - rect.left,
+          y: touch.clientY - rect.top,
+          width: rect.width,
+          height: rect.height
+        };
+      }
     }
-    const clientX = event.clientX;
-    const clientY = event.clientY;
+    const clientX = "clientX" in event ? event.clientX : NaN;
+    const clientY = "clientY" in event ? event.clientY : NaN;
     if (!Number.isFinite(clientX) || !Number.isFinite(clientY)) return null;
     return {
       x: clientX - rect.left,
       y: clientY - rect.top,
       width: rect.width,
-      height: rect.height,
+      height: rect.height
     };
   }
-
   function onDragStart(event) {
     const point = dragPoint(event);
     if (!point) return;
     event.preventDefault();
     state.selected = -1;
     state.drag = null;
-    for (let i = 0; i < state.textElements.length; i++) {
+    for(let i = 0; i < state.textElements.length; i++){
       if (isPointInsideElement(point.x, point.y, state.textElements[i])) {
         state.selected = i;
         state.drag = {
           index: i,
           startX: point.x,
-          startY: point.y,
+          startY: point.y
         };
       }
     }
   }
-
   function onDragMove(event) {
     if (!state.drag) return;
     const point = dragPoint(event);
@@ -3060,12 +2698,7 @@ function initGenerator() {
     state.drag.startX = point.x;
     state.drag.startY = point.y;
     if (!ctx) return;
-    const rect = boundingRectanglePosition(
-      element,
-      ctx,
-      state.logicalWidth,
-      state.logicalHeight
-    );
+    const rect = boundingRectanglePosition(element, ctx, state.logicalWidth, state.logicalHeight);
     const width = state.logicalWidth || point.width || 0;
     const height = state.logicalHeight || point.height || 0;
     let nx = element.x + dx;
@@ -3078,21 +2711,19 @@ function initGenerator() {
     element.y = ny;
     draw();
   }
-
   function onDragEnd(event) {
     if (!state.drag) return;
     if (event && event.cancelable) event.preventDefault();
     state.drag = null;
     state.selected = -1;
   }
-
   if (preview) {
     if (typeof window.PointerEvent === "function") {
-      preview.addEventListener("pointerdown", (event) => {
+      preview.addEventListener("pointerdown", (event)=>{
         try {
           if (preview.setPointerCapture) preview.setPointerCapture(event.pointerId);
         } catch (_) {
-          // ignore
+        // ignore
         }
         onDragStart(event);
       });
@@ -3104,74 +2735,70 @@ function initGenerator() {
       preview.addEventListener("mousemove", onDragMove);
       preview.addEventListener("mouseup", onDragEnd);
       preview.addEventListener("mouseleave", onDragEnd);
-      preview.addEventListener("touchstart", onDragStart, { passive: false });
-      preview.addEventListener("touchmove", onDragMove, { passive: false });
+      preview.addEventListener("touchstart", onDragStart, {
+        passive: false
+      });
+      preview.addEventListener("touchmove", onDragMove, {
+        passive: false
+      });
       preview.addEventListener("touchend", onDragEnd);
       preview.addEventListener("touchcancel", onDragEnd);
     }
   }
-
   if (topPaddingInput) {
-    topPaddingInput.addEventListener("change", () => {
+    topPaddingInput.addEventListener("change", ()=>{
       state.topPadding = !!topPaddingInput.checked;
       draw();
     });
   }
   if (bottomPaddingInput) {
-    bottomPaddingInput.addEventListener("change", () => {
+    bottomPaddingInput.addEventListener("change", ()=>{
       state.bottomPadding = !!bottomPaddingInput.checked;
       draw();
     });
   }
   if (addTextButton) {
-    addTextButton.addEventListener("click", () => {
+    addTextButton.addEventListener("click", ()=>{
       const index = state.textElements.length;
-      state.textElements.push({ ...defaultText });
+      state.textElements.push({
+        ...defaultText
+      });
       createTextRow(index);
       draw();
     });
   }
-
   if (downloadButton) {
     downloadButton.disabled = true;
-    downloadButton.addEventListener("click", () => {
+    downloadButton.addEventListener("click", ()=>{
       if (!state.imageLoaded || !state.image || state.downloadBroken) return;
-      const failDownload = () => {
+      const failDownload = ()=>{
         state.downloadBroken = true;
         if (downloadButton) downloadButton.disabled = true;
-        const message = t(
-          "memeGenerator",
-          "download-error",
-          "Failed to download image"
-        );
+        const message = t("memeGenerator", "download-error", "Failed to download image");
         console.warn(message);
         try {
           window.alert(message);
         } catch (_) {
-          // ignore
+        // ignore
         }
       };
-
-      const handleBlob = (blob) => {
+      const handleBlob = (blob)=>{
         try {
           if (!blob) {
             failDownload();
             return;
           }
-          const textPart = state.textElements
-            .map((element) => sanitizeFilenamePart(element.text))
-            .filter(Boolean)
-            .join("_");
-          const filename = textPart
-            ? `qasrelmemez_${textPart}.png`
-            : "qasrelmemez.png";
+          const textPart = state.textElements.map((element)=>sanitizeFilenamePart(element.text)).filter(Boolean).join("_");
+          const filename = textPart ? `qasrelmemez_${textPart}.png` : "qasrelmemez.png";
           const objectUrl = URL.createObjectURL(blob);
           try {
             triggerAnchorDownload(objectUrl, filename);
-          } finally {
-            window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+          } finally{
+            window.setTimeout(()=>URL.revokeObjectURL(objectUrl), 1000);
           }
-          const params = { text_elements: state.textElements.length };
+          const params = {
+            text_elements: state.textElements.length
+          };
           if (sourceURL) params.source_url = sourceURL;
           sendEvent("meme_generated", params);
         } catch (err) {
@@ -3179,7 +2806,6 @@ function initGenerator() {
           failDownload();
         }
       };
-
       try {
         if (typeof canvas.toBlob !== "function") {
           failDownload();
@@ -3192,17 +2818,15 @@ function initGenerator() {
       }
     });
   }
-
   if (fileInput) {
-    fileInput.addEventListener("change", () => {
-      const file =
-        fileInput.files && fileInput.files.length > 0 ? fileInput.files[0] : null;
+    fileInput.addEventListener("change", ()=>{
+      const file = fileInput.files && fileInput.files.length > 0 ? fileInput.files[0] : null;
       if (!file) return;
       if (state.fileObjectUrl) {
         try {
           URL.revokeObjectURL(state.fileObjectUrl);
         } catch (_) {
-          // ignore
+        // ignore
         }
         state.fileObjectUrl = "";
       }
@@ -3212,26 +2836,21 @@ function initGenerator() {
         loadImage(imageURL);
       } catch (err) {
         console.warn("Failed to create image URL:", err);
-        showImageError(
-          t("memeGenerator", "image-load-error", "Failed to load image")
-        );
+        showImageError(t("memeGenerator", "image-load-error", "Failed to load image"));
       }
     });
   }
-
-  window.addEventListener("resize", () => {
+  window.addEventListener("resize", ()=>{
     updateLogicalWidth();
     if (state.imageLoaded) draw();
     else renderBorders();
   });
-
   // Initial rows and borders.
-  for (let i = 0; i < state.textElements.length; i++) {
+  for(let i = 0; i < state.textElements.length; i++){
     createTextRow(i);
   }
   updateLogicalWidth();
   renderBorders();
-
   if (imageURL) {
     if (uploadSection) {
       uploadSection.hidden = true;
@@ -3240,11 +2859,9 @@ function initGenerator() {
     loadImage(imageURL);
   }
 }
-
 /* --------------------------------------------------------------------------
  * Admin page
  * -------------------------------------------------------------------------- */
-
 let adminLoginEl = null;
 let adminPanelEl = null;
 let adminLoginForm = null;
@@ -3253,39 +2870,29 @@ let adminGeneration = 0;
 let pendingLoadSeq = 0;
 let bannerSaving = false;
 let bannerFeedbackTimer = null;
-
 function getAdminToken() {
   try {
     const raw = localStorage.getItem("user");
     if (!raw) return "";
     const user = JSON.parse(raw);
-    if (
-      user &&
-      typeof user === "object" &&
-      user.role === "admin" &&
-      typeof user.token === "string" &&
-      user.token
-    ) {
+    if (user && typeof user === "object" && user.role === "admin" && typeof user.token === "string" && user.token) {
       return user.token;
     }
   } catch (_) {
-    // ignore malformed storage
+  // ignore malformed storage
   }
   return "";
 }
-
 function isAdminAuthenticated() {
   return !!getAdminToken();
 }
-
 function removeStoredAdminUser() {
   try {
     localStorage.removeItem("user");
   } catch (_) {
-    // ignore
+  // ignore
   }
 }
-
 function clearAdminUI() {
   adminGeneration += 1;
   pendingLoadSeq += 1;
@@ -3294,17 +2901,14 @@ function clearAdminUI() {
     window.clearTimeout(bannerFeedbackTimer);
     bannerFeedbackTimer = null;
   }
-
   const pendingEl = document.querySelector("[data-admin-pending]");
   if (pendingEl) pendingEl.replaceChildren();
   const pendingCount = document.querySelector("[data-admin-pending-count]");
   if (pendingCount) pendingCount.textContent = "";
-
   const searchResult = document.querySelector("[data-admin-search-result]");
   if (searchResult) searchResult.replaceChildren();
   const lookupInput = document.querySelector("[data-admin-lookup-input]");
   if (lookupInput) lookupInput.value = "";
-
   const preview = document.querySelector("[data-banner-preview]");
   if (preview) preview.replaceChildren();
   const textEl = document.querySelector("[data-banner-text]");
@@ -3328,14 +2932,12 @@ function clearAdminUI() {
     status.textContent = "";
     status.hidden = true;
   }
-
   // Close an open edit/upload dialog if it belongs to the admin session.
   const dialog = document.getElementById("meme-dialog");
   if (dialog && dialog.open) {
     closeDialog(dialog);
   }
 }
-
 function showAdminLogin() {
   adminGeneration += 1;
   if (adminLoginEl) adminLoginEl.hidden = false;
@@ -3347,7 +2949,6 @@ function showAdminLogin() {
   clearAdminUI();
   stopAndResetAdminTimelines();
 }
-
 function showAdminPanel() {
   if (!isAdminAuthenticated()) {
     showAdminLogin();
@@ -3359,66 +2960,67 @@ function showAdminPanel() {
   loadPendingMemes();
   startAdminTimelines();
 }
-
 function handleAdminUnauthorized() {
   removeStoredAdminUser();
   showAdminLogin();
 }
-
 function adminColorOrDefault(value, fallback) {
   const str = String(value || "");
   return /^#[0-9a-fA-F]{6}$/.test(str) ? str : fallback;
 }
-
 function splitBannerText(text) {
   const input = String(text || "");
   const regex = /(https?:\/\/[^\s]+)/g;
   const parts = [];
   let lastIndex = 0;
   let match;
-  while ((match = regex.exec(input)) !== null) {
+  while((match = regex.exec(input)) !== null){
     if (match.index > lastIndex) {
-      parts.push({ text: input.slice(lastIndex, match.index), link: "" });
+      parts.push({
+        text: input.slice(lastIndex, match.index),
+        link: ""
+      });
     }
     const raw = match[0];
     let link = "";
     try {
       const parsed = new URL(raw);
-      if (
-        parsed.host &&
-        (parsed.protocol === "http:" || parsed.protocol === "https:")
-      ) {
+      if (parsed.host && (parsed.protocol === "http:" || parsed.protocol === "https:")) {
         link = raw;
       }
     } catch (_) {
       link = "";
     }
-    parts.push({ text: raw, link });
+    parts.push({
+      text: raw,
+      link
+    });
     lastIndex = match.index + raw.length;
   }
   if (lastIndex < input.length) {
-    parts.push({ text: input.slice(lastIndex), link: "" });
+    parts.push({
+      text: input.slice(lastIndex),
+      link: ""
+    });
   }
-  if (parts.length === 0) parts.push({ text: input, link: "" });
+  if (parts.length === 0) parts.push({
+    text: input,
+    link: ""
+  });
   return parts;
 }
-
 function renderBannerInto(container, text, bgColor, fgColor) {
   if (!container) return;
   container.replaceChildren();
   if (!String(text || "").trim()) return;
   const bg = adminColorOrDefault(bgColor, "#1d4ed8");
   const fg = adminColorOrDefault(fgColor, "#ffffff");
-  const outer = createEl(
-    "div",
-    "w-full px-4 py-2 text-center text-sm font-medium"
-  );
+  const outer = createEl("div", "w-full px-4 py-2 text-center text-sm font-medium");
   outer.style.backgroundColor = bg;
   outer.style.color = fg;
   outer.setAttribute("dir", "rtl");
   outer.setAttribute("lang", "ar");
-
-  for (const segment of splitBannerText(text)) {
+  for (const segment of splitBannerText(text)){
     if (segment.link) {
       const anchor = document.createElement("a");
       anchor.href = segment.link;
@@ -3434,21 +3036,14 @@ function renderBannerInto(container, text, bgColor, fgColor) {
   }
   container.appendChild(outer);
 }
-
 function updateBannerPreview() {
   const preview = document.querySelector("[data-banner-preview]");
   const textEl = document.querySelector("[data-banner-text]");
   const bgEl = document.querySelector("[data-banner-bg]");
   const fgEl = document.querySelector("[data-banner-fg]");
   if (!preview) return;
-  renderBannerInto(
-    preview,
-    textEl ? textEl.value : "",
-    bgEl ? bgEl.value : "#1d4ed8",
-    fgEl ? fgEl.value : "#ffffff"
-  );
+  renderBannerInto(preview, textEl ? textEl.value : "", bgEl ? bgEl.value : "#1d4ed8", fgEl ? fgEl.value : "#ffffff");
 }
-
 function setBannerStatus(message, isError) {
   const saveBtn = document.querySelector("[data-banner-save]");
   if (!saveBtn || !saveBtn.parentNode) return;
@@ -3460,11 +3055,8 @@ function setBannerStatus(message, isError) {
   }
   status.textContent = message || "";
   status.hidden = !message;
-  status.className = `text-xs self-center ${
-    isError ? "text-red-400" : "text-green-400"
-  }`;
+  status.className = `text-xs self-center ${isError ? "text-red-400" : "text-green-400"}`;
 }
-
 async function loadBanner() {
   const epoch = adminGeneration;
   try {
@@ -3484,7 +3076,6 @@ async function loadBanner() {
     console.warn("Failed to load banner:", err);
   }
 }
-
 async function saveBanner(text, trigger) {
   if (bannerSaving) return;
   const token = getAdminToken();
@@ -3500,10 +3091,9 @@ async function saveBanner(text, trigger) {
   const payload = {
     text: String(text || ""),
     bgColor: bgEl ? bgEl.value : "#1d4ed8",
-    fgColor: fgEl ? fgEl.value : "#ffffff",
+    fgColor: fgEl ? fgEl.value : "#ffffff"
   };
   if (textEl) textEl.value = payload.text;
-
   bannerSaving = true;
   if (saveBtn) {
     saveBtn.disabled = true;
@@ -3514,15 +3104,14 @@ async function saveBanner(text, trigger) {
     if (trigger === "clear") clearBtn.textContent = "Clearing...";
   }
   setBannerStatus("", false);
-
   try {
     const response = await fetch("/api/admin/banner", {
       method: "PUT",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
+        Authorization: `Bearer ${token}`
       },
-      body: JSON.stringify(payload),
+      body: JSON.stringify(payload)
     });
     if (response.status === 401) {
       handleAdminUnauthorized();
@@ -3544,7 +3133,7 @@ async function saveBanner(text, trigger) {
       setBannerStatus("Saved", false);
     }
     if (bannerFeedbackTimer) window.clearTimeout(bannerFeedbackTimer);
-    bannerFeedbackTimer = window.setTimeout(() => {
+    bannerFeedbackTimer = window.setTimeout(()=>{
       bannerFeedbackTimer = null;
       if (saveBtn && !bannerSaving) {
         saveBtn.textContent = "Save";
@@ -3570,7 +3159,6 @@ async function saveBanner(text, trigger) {
     setBannerStatus("Failed to save banner", true);
   }
 }
-
 function renderPendingLoading() {
   const pendingEl = document.querySelector("[data-admin-pending]");
   if (!pendingEl) return;
@@ -3578,33 +3166,22 @@ function renderPendingLoading() {
   const countEl = document.querySelector("[data-admin-pending-count]");
   if (countEl) countEl.textContent = "";
 }
-
 function renderPendingEmpty() {
   const pendingEl = document.querySelector("[data-admin-pending]");
   if (!pendingEl) return;
-  pendingEl.replaceChildren(
-    createEl("p", "text-gray-500", "No pending memes 🎉")
-  );
+  pendingEl.replaceChildren(createEl("p", "text-gray-500", "No pending memes 🎉"));
   const countEl = document.querySelector("[data-admin-pending-count]");
   if (countEl) countEl.textContent = "";
 }
-
 function renderPendingError() {
   const pendingEl = document.querySelector("[data-admin-pending]");
   if (!pendingEl) return;
-  pendingEl.replaceChildren(
-    createEl("p", "text-red-400", "Failed to load pending memes")
-  );
+  pendingEl.replaceChildren(createEl("p", "text-red-400", "Failed to load pending memes"));
 }
-
 function createPendingCard(meme, epoch, token) {
-  const card = createEl(
-    "div",
-    "flex flex-col gap-2 border rounded-lg p-3 bg-white text-black shadow-sm"
-  );
+  const card = createEl("div", "flex flex-col gap-2 border rounded-lg p-3 bg-white text-black shadow-sm");
   card.dataset.pendingCard = "true";
   card.dataset.memeId = String(meme.id || "");
-
   const imageWrap = createEl("div", "relative w-full aspect-square");
   const img = document.createElement("img");
   const mediaUrl = meme.media_url !== undefined ? String(meme.media_url) : "";
@@ -3613,44 +3190,28 @@ function createPendingCard(meme, epoch, token) {
   img.loading = "lazy";
   img.className = "absolute inset-0 w-full h-full object-contain rounded";
   imageWrap.appendChild(img);
-
-  const nameEl = createEl(
-    "p",
-    "text-sm font-medium truncate",
-    meme.name !== undefined ? String(meme.name) : ""
-  );
+  const nameEl = createEl("p", "text-sm font-medium truncate", meme.name !== undefined ? String(meme.name) : "");
   const tags = Array.isArray(meme.tags) ? meme.tags.map(String) : [];
   const tagsEl = createEl("p", "text-xs text-gray-500 truncate", tags.join(", "));
-
   const actions = createEl("div", "flex gap-2");
-  const approveBtn = createEl(
-    "button",
-    "flex-1 inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground shadow hover:bg-primary/90 h-9 px-4 py-2",
-    "Approve"
-  );
+  const approveBtn = createEl("button", "flex-1 inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground shadow hover:bg-primary/90 h-9 px-4 py-2", "Approve");
   approveBtn.type = "button";
-  const deleteBtn = createEl(
-    "button",
-    "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 bg-destructive text-destructive-foreground shadow-sm hover:bg-destructive/90 h-9 px-4 py-2",
-    "Delete"
-  );
+  const deleteBtn = createEl("button", "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 bg-destructive text-destructive-foreground shadow-sm hover:bg-destructive/90 h-9 px-4 py-2", "Delete");
   deleteBtn.type = "button";
   actions.append(approveBtn, deleteBtn);
-
-  approveBtn.addEventListener("click", async () => {
+  approveBtn.addEventListener("click", async ()=>{
     if (approveBtn.disabled) return;
     if (epoch !== adminGeneration) return;
     approveBtn.disabled = true;
     deleteBtn.disabled = true;
     approveBtn.textContent = "Approving...";
     try {
-      const response = await fetch(
-        `/api/admin/meme/${encodeURIComponent(String(meme.id || ""))}/approve`,
-        {
-          method: "PATCH",
-          headers: { Authorization: `Bearer ${token}` },
+      const response = await fetch(`/api/admin/meme/${encodeURIComponent(String(meme.id || ""))}/approve`, {
+        method: "PATCH",
+        headers: {
+          Authorization: `Bearer ${token}`
         }
-      );
+      });
       if (epoch !== adminGeneration) return;
       if (response.status === 401) {
         handleAdminUnauthorized();
@@ -3667,12 +3228,11 @@ function createPendingCard(meme, epoch, token) {
       try {
         window.alert("Failed to approve");
       } catch (_) {
-        // ignore
+      // ignore
       }
     }
   });
-
-  deleteBtn.addEventListener("click", async () => {
+  deleteBtn.addEventListener("click", async ()=>{
     if (deleteBtn.disabled) return;
     if (epoch !== adminGeneration) return;
     let confirmed = false;
@@ -3685,13 +3245,12 @@ function createPendingCard(meme, epoch, token) {
     approveBtn.disabled = true;
     deleteBtn.disabled = true;
     try {
-      const response = await fetch(
-        `/api/admin/meme/${encodeURIComponent(String(meme.id || ""))}`,
-        {
-          method: "DELETE",
-          headers: { Authorization: `Bearer ${token}` },
+      const response = await fetch(`/api/admin/meme/${encodeURIComponent(String(meme.id || ""))}`, {
+        method: "DELETE",
+        headers: {
+          Authorization: `Bearer ${token}`
         }
-      );
+      });
       if (epoch !== adminGeneration) return;
       if (response.status === 401) {
         handleAdminUnauthorized();
@@ -3707,15 +3266,13 @@ function createPendingCard(meme, epoch, token) {
       try {
         window.alert("Failed to delete");
       } catch (_) {
-        // ignore
+      // ignore
       }
     }
   });
-
   card.append(imageWrap, nameEl, tagsEl, actions);
   return card;
 }
-
 async function loadPendingMemes() {
   const pendingEl = document.querySelector("[data-admin-pending]");
   if (!pendingEl) return;
@@ -3730,7 +3287,9 @@ async function loadPendingMemes() {
   try {
     const response = await fetch("/api/admin/memes/pending", {
       method: "GET",
-      headers: { Authorization: `Bearer ${token}` },
+      headers: {
+        Authorization: `Bearer ${token}`
+      }
     });
     if (epoch !== adminGeneration || seq !== pendingLoadSeq) return;
     if (response.status === 401) {
@@ -3748,7 +3307,7 @@ async function loadPendingMemes() {
     }
     if (countEl) countEl.textContent = `(${memes.length})`;
     pendingEl.replaceChildren();
-    for (const meme of memes) {
+    for (const meme of memes){
       pendingEl.appendChild(createPendingCard(meme, epoch, token));
     }
   } catch (err) {
@@ -3757,19 +3316,17 @@ async function loadPendingMemes() {
     renderPendingError();
   }
 }
-
 async function refreshAdminMemeCard(id) {
   const token = getAdminToken();
   if (!token || !id) return;
   try {
-    const response = await fetch(
-      `/partials/admin/meme/${encodeURIComponent(id)}`,
-      {
-        method: "GET",
-        headers: { Authorization: `Bearer ${token}` },
-        cache: "no-store",
-      }
-    );
+    const response = await fetch(`/partials/admin/meme/${encodeURIComponent(id)}`, {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${token}`
+      },
+      cache: "no-store"
+    });
     if (response.status === 401) {
       handleAdminUnauthorized();
       return;
@@ -3779,23 +3336,15 @@ async function refreshAdminMemeCard(id) {
     const doc = new DOMParser().parseFromString(html, "text/html");
     const fragmentItem = doc.querySelector(".timeline-item");
     if (!fragmentItem) return;
-    const wrappers = Array.from(
-      document.querySelectorAll("[data-admin-card]")
-    ).filter((wrapper) => wrapper.dataset.memeId === String(id));
-    for (const wrapper of wrappers) {
+    const wrappers = Array.from(document.querySelectorAll("[data-admin-card]")).filter((wrapper)=>wrapper.dataset.memeId === String(id));
+    for (const wrapper of wrappers){
       const timelineItem = wrapper.closest(".timeline-item");
       if (timelineItem && timelineItem.parentNode) {
-        timelineItem.parentNode.replaceChild(
-          document.importNode(fragmentItem, true),
-          timelineItem
-        );
+        timelineItem.parentNode.replaceChild(document.importNode(fragmentItem, true), timelineItem);
       } else if (wrapper.parentNode) {
         const newWrapper = fragmentItem.querySelector("[data-admin-card]");
         if (newWrapper) {
-          wrapper.parentNode.replaceChild(
-            document.importNode(newWrapper, true),
-            wrapper
-          );
+          wrapper.parentNode.replaceChild(document.importNode(newWrapper, true), wrapper);
         }
       }
     }
@@ -3803,36 +3352,27 @@ async function refreshAdminMemeCard(id) {
     console.warn("Failed to refresh admin meme card:", err);
   }
 }
-
 function handleAdminEditClick(event, editButton) {
   event.preventDefault();
   event.stopPropagation();
   const adminCard = editButton.closest("[data-admin-card]");
-  const innerCard = adminCard
-    ? adminCard.querySelector("[data-meme-card]")
-    : editButton.closest("[data-meme-card]");
+  const innerCard = adminCard ? adminCard.querySelector("[data-meme-card]") : editButton.closest("[data-meme-card]");
   const source = adminCard || innerCard;
   if (!source) return;
-  const id = (adminCard && adminCard.dataset.memeId) || "";
-  const name =
-    (adminCard && adminCard.dataset.name) ||
-    (innerCard && innerCard.dataset.name) ||
-    "";
-  const tags = parseTagsJSON(
-    (adminCard && adminCard.dataset.tags) ||
-      (innerCard && innerCard.dataset.tags) ||
-      "[]"
-  );
-  const imageUrl =
-    (adminCard && adminCard.dataset.imageUrl) ||
-    (innerCard && innerCard.dataset.imageUrl) ||
-    "";
+  const id = adminCard && adminCard.dataset.memeId || "";
+  const name = adminCard && adminCard.dataset.name || innerCard && innerCard.dataset.name || "";
+  const tags = parseTagsJSON(adminCard && adminCard.dataset.tags || innerCard && innerCard.dataset.tags || "[]");
+  const imageUrl = adminCard && adminCard.dataset.imageUrl || innerCard && innerCard.dataset.imageUrl || "";
   if (!id) return;
   if (typeof openAdminEditDialog === "function") {
-    openAdminEditDialog({ id, name, tags, imageUrl });
+    openAdminEditDialog({
+      id,
+      name,
+      tags,
+      imageUrl
+    });
   }
 }
-
 async function handleAdminDeleteClick(event, deleteButton) {
   event.preventDefault();
   event.stopPropagation();
@@ -3854,25 +3394,19 @@ async function handleAdminDeleteClick(event, deleteButton) {
   }
   deleteButton.disabled = true;
   try {
-    const response = await fetch(
-      `/api/admin/meme/${encodeURIComponent(id)}`,
-      {
-        method: "DELETE",
-        headers: { Authorization: `Bearer ${token}` },
+    const response = await fetch(`/api/admin/meme/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+      headers: {
+        Authorization: `Bearer ${token}`
       }
-    );
+    });
     if (response.status === 401) {
       handleAdminUnauthorized();
       return;
     }
     if (!response.ok) throw new Error(`Delete failed: ${response.status}`);
     const dialog = document.getElementById("meme-dialog");
-    if (
-      dialog &&
-      dialog.open &&
-      dialog.dataset.mode === "edit" &&
-      dialog.dataset.editId === id
-    ) {
+    if (dialog && dialog.open && dialog.dataset.mode === "edit" && dialog.dataset.editId === id) {
       closeDialog(dialog);
     }
     const item = adminCard.closest(".timeline-item");
@@ -3885,30 +3419,21 @@ async function handleAdminDeleteClick(event, deleteButton) {
     try {
       window.alert("Failed to delete");
     } catch (_) {
-      // ignore
+    // ignore
     }
   }
 }
-
 function initAdmin() {
   adminLoginEl = document.querySelector("[data-admin-login]");
   adminPanelEl = document.querySelector("[data-admin-panel]");
   if (!adminLoginEl && !adminPanelEl) return;
-
-  adminLoginForm = adminLoginEl
-    ? adminLoginEl.querySelector("form")
-    : null;
+  adminLoginForm = adminLoginEl ? adminLoginEl.querySelector("form") : null;
   adminLoginErrorEl = document.querySelector("[data-admin-login-error]");
-
   if (adminLoginForm) {
-    adminLoginForm.addEventListener("submit", async (event) => {
+    adminLoginForm.addEventListener("submit", async (event)=>{
       event.preventDefault();
-      const usernameInput = adminLoginForm.querySelector(
-        'input[name="username"]'
-      );
-      const passwordInput = adminLoginForm.querySelector(
-        'input[name="password"]'
-      );
+      const usernameInput = adminLoginForm.querySelector('input[name="username"]');
+      const passwordInput = adminLoginForm.querySelector('input[name="password"]');
       const username = usernameInput ? usernameInput.value : "";
       const password = passwordInput ? passwordInput.value : "";
       if (!username || !password) return;
@@ -3930,25 +3455,19 @@ function initAdmin() {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            Authorization: `Basic ${credentials}`,
-          },
+            Authorization: `Basic ${credentials}`
+          }
         });
         if (!response.ok) throw new Error("Login failed");
         const data = await response.json();
-        if (
-          !data ||
-          typeof data !== "object" ||
-          typeof data.token !== "string" ||
-          !data.token ||
-          data.role !== "admin"
-        ) {
+        if (!data || typeof data !== "object" || typeof data.token !== "string" || !data.token || data.role !== "admin") {
           throw new Error("Invalid login response");
         }
         try {
-          localStorage.setItem(
-            "user",
-            JSON.stringify({ token: data.token, role: data.role })
-          );
+          localStorage.setItem("user", JSON.stringify({
+            token: data.token,
+            role: data.role
+          }));
         } catch (_) {
           throw new Error("Failed to store login");
         }
@@ -3960,21 +3479,19 @@ function initAdmin() {
           adminLoginErrorEl.textContent = "Invalid username or password";
           adminLoginErrorEl.hidden = false;
         }
-      } finally {
+      } finally{
         if (submitBtn) submitBtn.disabled = false;
       }
     });
   }
-
   const logoutButton = document.querySelector("[data-admin-logout]");
   if (logoutButton) {
-    logoutButton.addEventListener("click", (event) => {
+    logoutButton.addEventListener("click", (event)=>{
       event.preventDefault();
       removeStoredAdminUser();
       window.location.reload();
     });
   }
-
   const bannerText = document.querySelector("[data-banner-text]");
   const bannerBg = document.querySelector("[data-banner-bg]");
   const bannerFg = document.querySelector("[data-banner-fg]");
@@ -3991,25 +3508,23 @@ function initAdmin() {
   }
   const bannerSave = document.querySelector("[data-banner-save]");
   if (bannerSave) {
-    bannerSave.addEventListener("click", () => {
+    bannerSave.addEventListener("click", ()=>{
       saveBanner(bannerText ? bannerText.value : "", "save");
     });
   }
   const bannerClear = document.querySelector("[data-banner-clear]");
   if (bannerClear) {
-    bannerClear.addEventListener("click", () => {
+    bannerClear.addEventListener("click", ()=>{
       if (bannerText) bannerText.value = "";
       updateBannerPreview();
       saveBanner("", "clear");
     });
   }
-
   const lookupForm = document.querySelector("[data-admin-lookup-form]");
   if (lookupForm) {
-    lookupForm.addEventListener("submit", async (event) => {
+    lookupForm.addEventListener("submit", async (event)=>{
       event.preventDefault();
-      const input = lookupForm.querySelector("[data-admin-lookup-input]") ||
-        lookupForm.querySelector('input[name="query"]');
+      const input = lookupForm.querySelector("[data-admin-lookup-input]") || lookupForm.querySelector('input[name="query"]');
       const raw = input ? input.value.trim() : "";
       if (!raw) return;
       let id = raw;
@@ -4026,7 +3541,7 @@ function initAdmin() {
         try {
           window.alert("Meme not found");
         } catch (_) {
-          // ignore
+        // ignore
         }
         return;
       }
@@ -4036,14 +3551,13 @@ function initAdmin() {
         return;
       }
       try {
-        const response = await fetch(
-          `/partials/admin/meme/${encodeURIComponent(id)}`,
-          {
-            method: "GET",
-            headers: { Authorization: `Bearer ${token}` },
-            cache: "no-store",
-          }
-        );
+        const response = await fetch(`/partials/admin/meme/${encodeURIComponent(id)}`, {
+          method: "GET",
+          headers: {
+            Authorization: `Bearer ${token}`
+          },
+          cache: "no-store"
+        });
         if (response.status === 401) {
           handleAdminUnauthorized();
           return;
@@ -4051,9 +3565,7 @@ function initAdmin() {
         if (!response.ok) throw new Error("Meme not found");
         const html = await response.text();
         const doc = new DOMParser().parseFromString(html, "text/html");
-        const fragment =
-          doc.querySelector("[data-fragment]") ||
-          doc.querySelector(".timeline-masonry");
+        const fragment = doc.querySelector("[data-fragment]") || doc.querySelector(".timeline-masonry");
         const result = document.querySelector("[data-admin-search-result]");
         if (!fragment || !result) throw new Error("Invalid meme fragment");
         result.replaceChildren(document.importNode(fragment, true));
@@ -4062,13 +3574,12 @@ function initAdmin() {
         try {
           window.alert("Meme not found");
         } catch (_) {
-          // ignore
+        // ignore
         }
       }
     });
   }
-
-  document.addEventListener("click", (event) => {
+  document.addEventListener("click", (event)=>{
     const target = event.target;
     if (!(target instanceof Element)) return;
     const editButton = target.closest("[data-admin-edit]");
@@ -4081,22 +3592,18 @@ function initAdmin() {
       handleAdminDeleteClick(event, deleteButton);
     }
   });
-
   if (isAdminAuthenticated()) {
     showAdminPanel();
   } else {
     showAdminLogin();
   }
 }
-
 // The edit-dialog opener is defined by initMemeDialog via this module-level
 // bridge so admin card buttons and the shared dialog stay decoupled.
 let openAdminEditDialog = null;
-
 /* --------------------------------------------------------------------------
  * Boot
  * -------------------------------------------------------------------------- */
-
 function initApp() {
   initScrollInputIntoView();
   initCards();
@@ -4107,9 +3614,10 @@ function initApp() {
   initGenerator();
   initAdmin();
 }
-
 if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", initApp, { once: true });
+  document.addEventListener("DOMContentLoaded", initApp, {
+    once: true
+  });
 } else {
   initApp();
 }
