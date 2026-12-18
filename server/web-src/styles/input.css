@@ -109,15 +109,34 @@
   animation: fade-in-scale 0.3s ease-out;
 }
 
-/* Masonry timeline */
+/* Masonry timeline. CSS columns are the no-JS fallback; JS upgrades to
+   fixed flex columns so appending pages never redistributes existing items. */
 .timeline-masonry {
   column-width: 350px;
   column-gap: 10px;
+}
+.timeline-masonry[data-masonry-ready="true"] {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  column-width: auto;
+  column-gap: normal;
+}
+.timeline-masonry[data-masonry-ready="true"] > .timeline-column {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1 1 0;
+  min-width: 0;
 }
 .timeline-item {
   break-inside: avoid;
   margin-bottom: 10px;
   display: block;
+}
+.timeline-masonry[data-masonry-ready="true"] .timeline-item {
+  width: 100%;
+  margin-bottom: 0;
 }
 
 /* Meme card action overlays */

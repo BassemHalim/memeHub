@@ -656,7 +656,166 @@ function initCards() {
 
 const timelineControllers = [];
 
+const MASONRY_COLUMN_WIDTH = 350;
+const MASONRY_GAP = 10;
+
+function createTimelineMasonry(root) {
+  let columns = [];
+  let items = [];
+  let columnCount = 0;
+  let resizeObserver = null;
+  let resizeFrame = 0;
+
+  function columnCountForWidth(width) {
+    const count = Math.floor(
+      (width + MASONRY_GAP) / (MASONRY_COLUMN_WIDTH + MASONRY_GAP)
+    );
+    return count > 0 ? count : 1;
+  }
+
+  function currentWidth() {
+    const rect = root.getBoundingClientRect();
+    return rect && rect.width ? rect.width : root.clientWidth || 0;
+  }
+
+  function collectItems() {
+    const domItems = Array.from(root.querySelectorAll(".timeline-item"));
+    const remaining = new Set(domItems);
+    const ordered = [];
+    for (const item of items) {
+      if (remaining.has(item)) {
+        ordered.push(item);
+        remaining.delete(item);
+      }
+    }
+    for (const item of domItems) {
+      if (remaining.has(item)) ordered.push(item);
+    }
+    items = ordered;
+    return ordered;
+  }
+
+  function columnHeight(column) {
+    return column ? column.getBoundingClientRect().height : 0;
+  }
+
+  function shortestColumn() {
+    if (columns.length === 0) return null;
+    let best = columns[0];
+    let bestHeight = columnHeight(best);
+    for (let i = 1; i < columns.length; i += 1) {
+      const height = columnHeight(columns[i]);
+      if (height < bestHeight) {
+        best = columns[i];
+        bestHeight = height;
+      }
+    }
+    return best;
+  }
+
+  function placeItems(list) {
+    for (const item of list) {
+      const column = shortestColumn();
+      if (!column) return;
+      column.appendChild(item);
+    }
+  }
+
+  function buildColumns(count) {
+    root.replaceChildren();
+    columns = [];
+    const fragment = document.createDocumentFragment();
+    for (let i = 0; i < count; i += 1) {
+      const column = document.createElement("div");
+      column.className = "timeline-column";
+      column.dataset.timelineColumn = "";
+      fragment.appendChild(column);
+      columns.push(column);
+    }
+    root.appendChild(fragment);
+    columnCount = count;
+    root.dataset.masonryReady = "true";
+  }
+
+  function relayout(extraItems) {
+    const next = collectItems().slice();
+    if (extraItems && extraItems.length > 0) {
+      for (const item of extraItems) next.push(item);
+    }
+    buildColumns(columnCountForWidth(currentWidth()));
+    items = next;
+    placeItems(next);
+  }
+
+  function scheduleResizeCheck() {
+    if (resizeFrame) return;
+    const run = () => {
+      resizeFrame = 0;
+      const count = columnCountForWidth(currentWidth());
+      if (columns.length === 0 || count !== columnCount) {
+        relayout();
+      }
+    };
+    if (typeof window.requestAnimationFrame === "function") {
+      resizeFrame = window.requestAnimationFrame(run);
+    } else {
+      resizeFrame = window.setTimeout(run, 16);
+    }
+  }
+
+  function init() {
+    items = Array.from(root.querySelectorAll(".timeline-item"));
+    relayout();
+    if (typeof window.ResizeObserver === "function") {
+      try {
+        resizeObserver = new window.ResizeObserver(scheduleResizeCheck);
+        resizeObserver.observe(root);
+      } catch (_) {
+        resizeObserver = null;
+      }
+    }
+    if (!resizeObserver) {
+      window.addEventListener("resize", scheduleResizeCheck, { passive: true });
+    }
+  }
+
+  function append(newItems) {
+    if (!newItems || newItems.length === 0) return;
+    const count = columnCountForWidth(currentWidth());
+    if (
+      !root.dataset.masonryReady ||
+      columns.length === 0 ||
+      count !== columnCount
+    ) {
+      relayout(newItems);
+      return;
+    }
+    for (const item of newItems) {
+      const column = shortestColumn();
+      if (!column) {
+        relayout([item]);
+        continue;
+      }
+      items.push(item);
+      column.appendChild(item);
+    }
+  }
+
+  function reset() {
+    items = [];
+    columns = [];
+    columnCount = 0;
+    root.removeAttribute("data-masonry-ready");
+    root.replaceChildren();
+  }
+
+  init();
+
+  return { append, reset };
+}
+
 function createTimelineController(root) {
+  const masonry = createTimelineMasonry(root);
   const scope = root.closest("section") || root.parentElement || document;
   const sentinel = scope.querySelector("[data-timeline-sentinel]");
   const loader = scope.querySelector("[data-timeline-loader]");
@@ -833,11 +992,11 @@ function createTimelineController(root) {
         state.hasMore = false;
         state.root.dataset.hasMore = "false";
       } else {
-        const fragment = document.createDocumentFragment();
+        const imported = [];
         for (const item of items) {
-          fragment.appendChild(document.importNode(item, true));
+          imported.push(document.importNode(item, true));
         }
-        state.root.appendChild(fragment);
+        masonry.append(imported);
       }
 
       const fragPage = parseInt(fragmentRoot.dataset.page || "", 10);
@@ -939,7 +1098,7 @@ function createTimelineController(root) {
     root.dataset.page = "0";
     root.dataset.totalPages = "0";
     root.dataset.hasMore = "true";
-    root.replaceChildren();
+    masonry.reset();
     showError(false);
     showLoader(false);
   }
