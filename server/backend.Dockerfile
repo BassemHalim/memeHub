@@ -1,7 +1,8 @@
 # syntax=docker/dockerfile:1
 
-# Build the browser script from its TypeScript source. This runs in a temporary
-# build stage only; the final production image remains Go-only (no Deno/Node).
+# Build the minified browser script from its TypeScript source. This runs in a
+# temporary build stage only; the final production image remains Go-only
+# (no Deno/Node).
 FROM denoland/deno:alpine-2.9.7 AS web-assets
 WORKDIR /src
 

@@ -37,9 +37,9 @@ stop: db-down
 web-assets:
 	$(TAILWIND) -c web-src/tailwind.config.js -i web-src/styles/input.css -o internal/web/static/css/app.css --minify
 
-# Type-check and transpile web-src/js/app.ts to the committed, embedded browser
-# module internal/web/static/js/app.js for local/non-Docker builds. Docker
-# builds perform this step automatically in backend.Dockerfile.
+# Type-check and bundle/minify web-src/js/app.ts to the committed, embedded
+# browser module internal/web/static/js/app.js for local/non-Docker builds.
+# Docker builds perform this step automatically in backend.Dockerfile.
 web-js:
-	$(DENO) check web-src/js/app.ts
-	$(DENO) transpile web-src/js/app.ts -o internal/web/static/js/app.js
+	$(DENO) task check:web
+	$(DENO) task build:web

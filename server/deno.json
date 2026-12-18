@@ -6,6 +6,6 @@
   },
   "tasks": {
     "check:web": "deno check web-src/js/app.ts",
-    "build:web": "deno transpile web-src/js/app.ts -o internal/web/static/js/app.js"
+    "build:web": "deno bundle web-src/js/app.ts --minify --platform browser -o internal/web/static/js/app.js"
   }
 }
