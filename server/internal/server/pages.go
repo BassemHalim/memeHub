@@ -262,5 +262,10 @@ func (s *Server) MemePage(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) NotFoundPage(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet && r.Method != http.MethodHead {
+		w.Header().Set("Allow", "GET, HEAD")
+		http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
+		return
+	}
 	s.pageNotFound(w, r, "")
 }

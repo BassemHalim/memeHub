@@ -28,5 +28,8 @@ func (s *Server) RegisterWebRoutes(mux *http.ServeMux) {
 	mux.Handle("GET /og.png", s.PublicAsset("og.png"))
 	mux.Handle("GET /hero_search.jpeg", s.PublicAsset("hero_search.jpeg"))
 	mux.Handle("GET /ali_rabi3.jpg", s.PublicAsset("ali_rabi3.jpg"))
-	mux.Handle("GET /", middleware.GzipMiddleware(http.HandlerFunc(s.NotFoundPage)))
+	// Register the fallback without a method. A "GET /" pattern conflicts
+	// with the existing method-agnostic "/imgs/" and "/api/" patterns on the
+	// main router (Go 1.22+ ServeMux rejects the overlap at startup).
+	mux.Handle("/", middleware.GzipMiddleware(http.HandlerFunc(s.NotFoundPage)))
 }

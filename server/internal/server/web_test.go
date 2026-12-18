@@ -147,6 +147,10 @@ func newWebTestMux(t *testing.T, mock *MockMemeService, cfg *config.Config) (*Se
 		t.Fatalf("newWithMemeService: %v", err)
 	}
 	mux := http.NewServeMux()
+	// Mirror the production main router. These method-agnostic prefixes must
+	// coexist with the web routes (notably the catch-all fallback).
+	mux.Handle("/imgs/", http.NotFoundHandler())
+	mux.Handle("/api/", http.NotFoundHandler())
 	s.RegisterWebRoutes(mux)
 	return s, mux
 }
@@ -596,6 +600,9 @@ func TestDroppedLocaleRoutesAndFallback404(t *testing.T) {
 	}
 	if w := performRequest(mux, http.MethodPost, "/", nil); w.Code != http.StatusMethodNotAllowed {
 		t.Errorf("POST / status = %d, want 405", w.Code)
+	}
+	if w := performRequest(mux, http.MethodPost, "/does-not-exist", nil); w.Code != http.StatusMethodNotAllowed {
+		t.Errorf("POST /does-not-exist status = %d, want 405", w.Code)
 	}
 }
 
