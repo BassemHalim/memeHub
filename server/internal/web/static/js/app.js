@@ -1186,18 +1186,25 @@ function initSearchPage() {
 
   function updateArrows() {
     const viewport = getScreenWidth();
+    const wasAbsolute = track.classList.contains("absolute");
+    if (!wasAbsolute) {
+      track.classList.add("absolute");
+      track.style.left = "0px";
+    }
     let overflow = true;
     try {
       overflow = track.scrollWidth > viewport;
     } catch (_) {
       overflow = true;
     }
+    if (overflow) {
+      track.classList.add("absolute");
+    } else {
+      track.classList.remove("absolute");
+      track.style.left = "";
+    }
     for (const arrow of arrows) {
-      if (overflow) {
-        arrow.hidden = false;
-      } else {
-        arrow.hidden = true;
-      }
+      arrow.hidden = !overflow;
     }
   }
 
