@@ -144,11 +144,16 @@
   }
 }
 
-/* Native dialog shell */
+/* Native dialog shell: center in the top layer without physical inset
+   offsets, which conflict with the UA's inline-end inset in RTL. */
 dialog {
+  position: fixed;
+  inset: 0;
   margin: auto;
   padding: 0;
   border: 0;
+  width: fit-content;
+  height: fit-content;
   background-color: hsl(var(--background));
   color: hsl(var(--foreground));
   border-radius: var(--radius);
