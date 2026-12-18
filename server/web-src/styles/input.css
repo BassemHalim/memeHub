@@ -120,7 +120,6 @@
   align-items: flex-start;
   gap: 10px;
   column-width: auto;
-  column-gap: normal;
 }
 .timeline-masonry[data-masonry-ready="true"] > .timeline-column {
   display: flex;
