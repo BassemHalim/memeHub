@@ -1,0 +1,18 @@
+{{define "content"}}
+<div class="max-w-full w-[800px] flex flex-col grow p-4">
+  <a href="/newest" class="sr-only" aria-label="View newest memes">Newest Memes</a>
+  <div class="flex flex-col gap-4 justify-start">
+    {{template "meme_card" .Card}}
+    {{if gt (len .Recommendations) 0}}
+    <div>
+      <h2 class="text-lg font-bold mb-2">{{t "MemePage" "recommendations"}}</h2>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        {{range .Recommendations}}
+        {{template "recommendation_card" .}}
+        {{end}}
+      </div>
+    </div>
+    {{end}}
+  </div>
+</div>
+{{end}}

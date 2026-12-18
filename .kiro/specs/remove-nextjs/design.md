@@ -46,11 +46,11 @@ Sources: `client/src/app/[locale]/**`, `client/src/app/robots.txt`, `client/next
 | `/meme/{id}/{slug}` | Server page (`meme/[id]/[slug]/page.tsx`) | `fetchMeme(id)`; 404 if missing; `MemeCard` page variant + `Recommendations` (newest page 1, size 4); hidden `/newest` link | Title `Metadata.title \| meme.name`; description `Metadata.description \| lowercased tags + name joined " - "`; `og:type=article`; OG URL/canonical `https://qasrelmemez.com` + `memePagePath`; `og:image=getMemeUrl(meme)` |
 | `/generator` | Client page (`generator/page.tsx`) + `MemeEditor` | Canvas meme generator; optional `?img=` prefill; metadata from `generatorMetadata` namespace in `generator/layout.tsx` | Title/description `generatorMetadata`, OG `/generator`, canonical `/generator` |
 | `/admin` | Client page (`admin/page.tsx`) + `AuthProvider` | Login (Basic → JWT in `localStorage.user`), banner editor, pending approvals, lookup by ID/URL, admin timeline with delete/edit/counts | Root metadata only; `dir="ltr"` content |
-| `/en`, `/en/*` | Next redirects (`next.config.ts`) | Permanent redirect to unprefixed path | — |
+| `/en`, `/en/*` | Next redirects (`next.config.ts`) | Removed in target (no locale routing; falls through to 404) | — |
 | `/robots.txt` | Static file (`src/app/robots.txt`) | Crawler rules; production nginx also aliases `/data/robots/robots.txt` | — |
 | `/api/*`, `/imgs/*` | Rewrites to gateway (Next dev/prod) and nginx direct to gateway in production | Existing REST API and image serving | — |
 
-**Locale reality:** `i18n/config.ts` defines `locales: ["ar"]`, `defaultLocale: "ar"`, `localePrefix: "as-needed"`, no detection/cookie. All pages are Arabic RTL unprefixed. `en.json` exists, and `LanguageSwitch` exists but is not rendered anywhere. `/en` redirects exist to remove old English URLs. `notes/TASKS.md` also lists "remove /en version next-intl".
+**Locale reality:** `i18n/config.ts` defines `locales: ["ar"]`, `defaultLocale: "ar"`, `localePrefix: "as-needed"`, no detection/cookie. All pages are Arabic RTL unprefixed. `en.json` exists, and `LanguageSwitch` exists but is not rendered anywhere. `/en` redirects existed in Next.js but are dropped in the target implementation (no locale routing).
 
 **Next.js image config:** `next.config.ts` enables `output: "standalone"`, `htmlLimitedBots: /.*/` (to keep canonical links in body/static metadata), and `images.remotePatterns` for `qasrelmemez.com/imgs/**`, `imgs.qasrelmemez.com/imgs/**`, and dev hosts. In the target design, production remote image resizing is performed by the imgproxy sidecar and served under signed `/_img/*` URLs instead of Next's `/_next/image` optimizer.
 
@@ -131,7 +131,7 @@ Sources: `client/src/app/[locale]/**`, `client/src/app/robots.txt`, `client/next
 | Next feature | Used by | Replacement |
 |---|---|---|
 | App Router pages/layouts | All routes | Go `net/http` handlers + `html/template` |
-| `[locale]` segment + middleware + next-intl | Root layout, pages, metadata, translations | Embedded Arabic messages in Go; unprefixed routes; `/en` redirects in Go |
+| `[locale]` segment + middleware + next-intl | Root layout, pages, metadata, translations | Embedded Arabic messages in Go; unprefixed routes; no `/en` locale routing |
 | `generateMetadata` / `metadata` / `viewport` | Layout, search, newest, generator, meme pages | Go metadata view model + base template `<head>` |
 | `next/image` | Header, MemeCard, HeroImage, RecommendationCard, imageInput, admin pending | Plain `<img>`/`<picture>` templates; dynamic meme images use signed responsive imgproxy URLs (AVIF/WebP/fallback `srcset`); static assets, GIFs, upload previews, and currently-unoptimized admin pending thumbnails use direct `<img>` URLs |
 | `next/link` + i18n `Link` | Cards, header, nav, recs, forms | Standard `<a href>` (full navigation is acceptable and keeps HTML crawlable) |
@@ -139,7 +139,7 @@ Sources: `client/src/app/[locale]/**`, `client/src/app/robots.txt`, `client/next
 | `next/font/google` | Root layout + canvas font | Self-hosted woff2 + `@font-face` |
 | `@next/third-parties/google` | Root layout | Standard gtag snippet in base template |
 | `next.config.ts` `rewrites` | `/api`, `/imgs` | Same-origin gateway routes (no proxy needed) |
-| `next.config.ts` `redirects` | `/en`, `/en/*` | Go 308 handlers |
+| `next.config.ts` `redirects` | `/en`, `/en/*` | Dropped; no locale endpoints |
 | `next.config.ts` `images.remotePatterns` | Image optimization | imgproxy `IMGPROXY_ALLOWED_SOURCES` allowlist for configured image hosts; template falls back to direct `<img>` for unconfigured sources; direct http(s) URL scheme validation preserved |
 | `next/dynamic` | Masonry | No `ssr:false` need; CSS columns |
 | `masonic`, `react`, Radix, `react-hook-form`, `zod`, `ajv`, `cmdk`, `react-colorful`, `lucide-react`, `embla-carousel-react` | Components | Server templates + vanilla ES modules + inline SVG |
@@ -225,7 +225,7 @@ Key points:
 | State sharing with JS | `data-*` attributes on DOM elements + `<template>` elements in HTML + JSON in `<script type="application/json">` for larger data | Avoids duplicate templates and keeps server escaping safe. |
 | Image optimization | imgproxy OSS sidecar (pinned `ghcr.io/imgproxy/imgproxy:v4.0.27`, libvips-based) behind Gateway `/_img/*`; Go helper generates signed, deterministic URLs for width/format presets; templates emit `<picture>`/`srcset` with AVIF, WebP, and fallback-format sources; GIFs bypass the proxy; static assets/upload previews/admin pending thumbnails stay direct `<img>` | Preserves Next/image-style resizing and modern formats without Node; active Apache-2.0 project, built-in signing/security controls. Alternatives considered: imaginary (stale release, no AVIF), thumbor (heavier Python stack), wsrv/images (more components), Flyimg (PHP/AGPL), custom govips/bimg or ffmpeg (more code/ops to own). Pro features not needed. |
 | Image caching | Cloudflare edge cache for `/_img/*`; imgproxy returns long-lived cache headers; no application-level cache; explicit format URLs to avoid `Accept`-based cache variation | User confirmed Cloudflare handles caching. imgproxy OSS has no built-in cache; deterministic immutable URLs and explicit AVIF/WebP/fallback sources keep Cloudflare cache keys simple. No Redis/disk cache or gateway resizer. |
-| Localization routing | Arabic unprefixed at `/`; `/en` and `/en/*` 308 to unprefixed; no locale switcher | Matches current active routing. |
+| Localization routing | Arabic unprefixed at `/`; no `/en` or `/en/*` endpoints/redirects; no locale switcher | User decision: no locale routing is needed. |
 
 ---
 
@@ -285,8 +285,6 @@ Register in `cmd/memesHub/memesHub.go` on `mainRouter` (or a dedicated web mux m
 | `GET /meme/{id}/{slug}` | none | `gateway.MemePage` | Meme detail HTML or 404 |
 | `GET /generator` | none | `gateway.GeneratorPage` | Generator HTML |
 | `GET /admin` | client-side token | `gateway.AdminPage` | Admin shell/login HTML |
-| `GET /en` | none | `gateway.RedirectEn` | 308 to `/` + query |
-| `GET /en/{rest...}` | none | `gateway.RedirectEn` | 308 to `/{rest}` + query |
 | `GET /partials/memes` | none | `gateway.TimelineFragment` | HTML fragment; query `page`, `pageSize`, `sort` |
 | `GET /partials/admin/memes` | Bearer JWT (`middleware.Auth`) | `gateway.AdminTimelineFragment` | HTML fragment with admin controls |
 | `GET /_img/{path...}` | signed URL verified by imgproxy | `gateway.ImageProxy` | reverse proxy to internal `imgproxy:8080/_img/{path...}`; streamed image/error response |
@@ -298,7 +296,7 @@ Register in `cmd/memesHub/memesHub.go` on `mainRouter` (or a dedicated web mux m
 Notes:
 
 - `http.ServeMux` returns 405 automatically for patterns registered with `GET` when other methods hit them.
-- Redirect `/en`: parse `r.URL.Path`, strip `/en` prefix; `/en` and `/en/` → `/`; preserve `r.URL.RawQuery`. Use `http.StatusPermanentRedirect` (308).
+- `/en` and `/en/{rest...}` are intentionally not registered and fall through to the 404 page (no locale routing).
 - `MemeRedirect`: UUID validate (`uuid.Validate` like `GetMeme`); fetch meme; if invalid/missing render 404 (status 404); else compute `MemePagePath(meme)` and 308 redirect. Query string is not preserved, matching Next `permanentRedirect(dest)`.
 - 404 page uses `not_found.html` and returns HTTP 404; `not-found.tsx` copy is English, preserve exact text.
 - Existing `middleware.CORS`, `GzipMiddleware`, `Cache` wrappers: add gzip for HTML responses/fragments (respect `Accept-Encoding`; do not set headers on errors incorrectly), and cache headers for static assets. Avoid gzip double-compression on API routes and never gzip `/_img/*` image responses; the image reverse proxy must stream bodies and preserve imgproxy status/content-type/cache headers, with a sane timeout and error logging.
@@ -322,7 +320,7 @@ Notes:
   - `memeURL` port of `getMemeUrl` (http prefix check).
   - `memePagePath` port of `client/src/utils/memeUrl.ts` (Go implementation tested with all Jest cases).
   - `safeImageURL` accepts relative `/...` or `http(s)://` only, rejecting `javascript:`/`data:`.
-  - `memePicture` builds a `PictureView` using `internal/web/image.go`: for allowed `http(s)` sources it generates deterministic signed imgproxy URLs under `/_img/<signature>/.../plain/<encoded-source>@<ext>` for each requested width and format; for GIFs or hosts outside the configured allowlist it returns a direct-image view using the original URL. `image.go` implements imgproxy URL signing (HMAC-SHA256 using hex-decoded `IMGPROXY_KEY`/`IMGPROXY_SALT`, URL-safe base64 signature, imgproxy's path signing convention) and is unit-tested against known vectors plus an integration check with the sidecar. It uses explicit format extensions (AVIF/WebP/fallback) and does not enable `IMGPROXY_AUTO_AVIF`/`IMGPROXY_AUTO_WEBP`, keeping Cloudflare cache keys simple via distinct URLs. Presets (design values, tune after visual comparison): timeline card widths `[350, 700, 1050]`, detail widths `[400, 800, 1200, 1600]`, recommendation thumbnail widths `[120, 240]`; fallback format matches the source (JPEG/PNG). Widths are capped at source width when dimensions are known, and source URLs are immutable UUID filenames so URLs stay cacheable.
+  - `memePicture` builds a `PictureView` using `internal/web/image.go`: for allowed `http(s)` sources it generates deterministic signed imgproxy URLs under `/_img/<signature>/w:<width>/f:<format>/<base64url-raw-source>.<format>` for each requested width and format (verified against imgproxy's documented signing vector); for GIFs or hosts outside the configured allowlist it returns a direct-image view using the original URL. `image.go` implements imgproxy URL signing (HMAC-SHA256 using hex-decoded `IMGPROXY_KEY`/`IMGPROXY_SALT`, URL-safe base64 signature, imgproxy's path signing convention) and is unit-tested against known vectors plus an integration check with the sidecar. It uses explicit format extensions (AVIF/WebP/fallback) and does not enable `IMGPROXY_AUTO_AVIF`/`IMGPROXY_AUTO_WEBP`, keeping Cloudflare cache keys simple via distinct URLs. Presets (design values, tune after visual comparison): timeline card widths `[350, 700, 1050]`, detail widths `[400, 800, 1200, 1600]`, recommendation thumbnail widths `[120, 240]`; fallback format matches the source (JPEG/PNG). Widths are capped at source width when dimensions are known, and source URLs are immutable UUID filenames so URLs stay cacheable.
   - Banner rendering: pre-split text in Go into `[]BannerSegment{Text string; Link string}` using the same `(https?://[^\s]+)` regex; template loops segments and only emits `<a>` when `Link` is non-empty. No `template.HTML` needed.
   - Rich translation strings (`memeGenerator.step-1..3` contain `<strong>...</strong>`): implement a fixed helper `richStep` that splits on `<strong>...</strong>` from trusted embedded i18n strings only, escaping the text parts, or store structured JSON (`{strong, text}`) in the i18n file. Do not feed user data into this helper.
 
@@ -646,7 +644,7 @@ Replace `NEXT_PUBLIC_*` (build-time injected into Next bundle) with gateway runt
 ### 10.4 Image Resizing Sidecar (imgproxy)
 
 - **Image:** pinned official OSS image `ghcr.io/imgproxy/imgproxy:v4.0.27` (Apache-2.0, libvips-based); verify latest patch at implementation time and update the pin deliberately. Add service to production and dev Compose on `memedb_network`; no published host port (internal only); set memory/CPU limits and a healthcheck; `restart: unless-stopped`.
-- **Bind/path:** `IMGPROXY_BIND=:8080`, `IMGPROXY_PATH_PREFIX=/_img`, so signed URL paths returned by the Gateway (`/_img/<signature>/<options>/plain/<encoded-source>@<ext>`) map directly to imgproxy when proxied to `http://imgproxy:8080`.
+- **Bind/path:** `IMGPROXY_BIND=:8080`, `IMGPROXY_PATH_PREFIX=/_img`, so signed URL paths returned by the Gateway (`/_img/<signature>/w:<width>/f:<format>/<base64url-raw-source>.<format>`) map directly to imgproxy when proxied to `http://imgproxy:8080`.
 - **Signing:** `IMGPROXY_KEY` and `IMGPROXY_SALT` must be set to the same hex values in Gateway and sidecar; generated per environment (e.g. 32 random bytes hex-encoded) and passed via env file/secret, not committed. Generate and verify signatures in `internal/web/image.go`; keep old key/salt pairs comma-separated during rotation.
 - **Source restrictions:** `IMGPROXY_ALLOWED_SOURCES` lists configured source origins with trailing slashes (`https://imgs.qasrelmemez.com/imgs/,https://qasrelmemez.com/imgs/`; dev adds its local origin). Keep `IMGPROXY_LOCAL_FILESYSTEM_ROOT` unset. In production disable private/loopback/link-local source addresses (`IMGPROXY_ALLOW_PRIVATE_SOURCE_ADDRESSES=false`, `IMGPROXY_ALLOW_LOOPBACK_SOURCE_ADDRESSES=false`, `IMGPROXY_ALLOW_LINK_LOCAL_SOURCE_ADDRESSES=false`). imgproxy fetches source images over HTTP(S) from the public image host; no R2 credentials are shared with it.
 - **Bounds and options:** set `IMGPROXY_MAX_SRC_RESOLUTION`, `IMGPROXY_MAX_SRC_FILE_SIZE`, `IMGPROXY_MAX_RESULT_DIMENSION`, download/process timeouts, worker count, max clients, and queue size to bounded values; restrict `IMGPROXY_ALLOWED_PROCESSING_OPTIONS` to the resize/format/quality options used by presets (`rs`/`resize`, `rt`, `w`, `h`, `f`/`format`, `q`/`quality` and short forms actually emitted). Do not enable `IMGPROXY_AUTO_AVIF` or `IMGPROXY_AUTO_WEBP`; templates request explicit formats. Verify default `IMGPROXY_MAX_ANIMATION_FRAMES=1` and continue to bypass the proxy for GIFs.
@@ -677,7 +675,7 @@ Replace `NEXT_PUBLIC_*` (build-time injected into Next bundle) with gateway runt
 ### 12.1 Go Unit/Handler Tests (`internal/server`, `internal/web`)
 
 - **Slug parity**: table-driven tests reproducing every case in `client/src/utils/memeUrl.test.ts` (null/empty, spaces, empty name → first tag, emoji-only name, no name/tags → `meme`, special chars, Arabic `مضحك ميم` percent-encoded, encodeURIComponent behavior). Ensure Go uses `url.PathEscape`/matching JS `encodeURIComponent` for slug (note JS `encodeURIComponent` leaves `!'()*-._~` unescaped; Go `url.PathEscape` differs for some punctuation like `!`; implement equivalent escaping or document exact parity test).
-- **Routing/status**: `/` 200, `/newest` 200 + noindex meta + no canonical, `/search` 200 with/without query, `/meme/{id}` 308 to slug, invalid/missing meme 404, `/meme/{id}/{slug}` 200/404, `/generator` 200, `/admin` 200 shell, `/en`/`/en/foo` 308 preserving query, unknown route 404 HTML, POST to HTML route 405, JSON API routes unchanged, static assets 200 correct content-type, `/robots.txt` content.
+- **Routing/status**: `/` 200, `/newest` 200 + noindex meta + no canonical, `/search` 200 with/without query, `/meme/{id}` 308 to slug, invalid/missing meme 404, `/meme/{id}/{slug}` 200/404, `/generator` 200, `/admin` 200 shell, `/en` and `/en/foo` 404 HTML, unknown route 404 HTML, POST to HTML route 405, JSON API routes unchanged, static assets 200 correct content-type, `/robots.txt` content.
 - **Template/metadata tests**: assert `<title>`, meta description, canonical, OG tags, `dir="rtl"`, `lang="ar"`, robots noindex, search title minus undefined, meme description tag dedupe, banner escaping/linkification, 404 copy, GA absent/present based on config, feedback buttons conditional.
 - **Rendering data**: mock `MemeServiceClient` (existing test mock pattern in `server/internal/server/server_test.go`) returning timelines/searches/memes; verify first-page cards present in raw HTML; empty timeline (OutOfRange) renders 200 empty; search no-match shows recommendations; meme fetch error handling; recommendations failure doesn't fail page; timeline fragment pagination attributes; admin auth required for admin fragments; admin fragment contains admin controls; XSS payloads escaped in name/tags/query/banner.
 - **Image proxy URL generation and templates**: table tests for signer output (known imgproxy signing vectors/format, deterministic URLs, hex key/salt decoding, path prefix, encoded source, AVIF/WebP/fallback extensions, width presets, source URL with query chars); allowlist matching with/without trailing slash; GIF and disallowed-host direct fallback; rendered non-GIF card/detail/recommendation markup has `<picture>`, `srcset` at expected widths/formats, `sizes`, stored `width`/`height`, alt, eager/high priority for first cards and lazy for later cards; GIF markup is a plain direct `<img>`; download `data-image-url`, edit link, and `og:image` contain the original URL not `/_img`; `/_img/*` proxy handler streams status/body/content-type and is not gzipped. Optional compose smoke integration: signed URL returns resized AVIF/WebP, mutated/unsigned URL rejected, disallowed source rejected.
@@ -708,7 +706,7 @@ Replace `NEXT_PUBLIC_*` (build-time injected into Next bundle) with gateway runt
    - Build base layout, header, banner, footer, mobile nav, dialogs shell; serve static assets and `/robots.txt` from gateway; add config fields.
    - Implement `internal/web/image.go` signer/presets and `partials/meme_picture.html`; add the imgproxy sidecar to dev/prod Compose and Gateway `/_img/*` reverse proxy; configure dev key/salt and allowed sources.
 2. **Public read pages**
-   - Add shared fetch helpers; implement home, newest, search, meme detail/redirect, 404, metadata, `/en` redirects.
+   - Add shared fetch helpers; implement home, newest, search, meme detail/redirect, 404, metadata (no `/en` routes).
    - Add partial timeline endpoints; render initial pages, empty/error handling; wire signed responsive pictures for non-GIF memes while keeping GIFs, downloads, shares, and OG images on original URLs.
 3. **Interactivity**
    - Port core/analytics/tracking/scroll/mobile controls, card actions, timeline infinite scroll, search page enhancement, upload/edit dialogs, feedback modal, GA.
@@ -721,7 +719,7 @@ Replace `NEXT_PUBLIC_*` (build-time injected into Next bundle) with gateway runt
    - Deploy gateway with Web_UI and pinned imgproxy sidecar; switch nginx `/` upstream to gateway; verify `/`, `/newest`, `/search`, meme pages, admin, upload, engagement tracking, metadata via crawlers/curl, signed `/_img` image responses, and Cloudflare cache hit ratio for `/_img/*`.
    - Monitor logs/errors and imgproxy resource usage; keep rollback nginx switch documented.
 7. **Decommission Next.js**
-   - Remove `client/` directory, client Dockerfile/compose service, client image build workflow; prune stale docs/notes mentioning client/Next; confirm repo has no Next references.
+   - Remove client Dockerfile/compose service and client image build workflow; prune stale docs/notes mentioning client/Next as active runtime. Keep the original `client/` directory unchanged in the repository as inactive reference material per user instruction; do not build or deploy it.
 
 Rollback: until step 7, revert nginx proxy host upstream to the old `nextjs-client:3000` container/image (keep old container/image stopped/available during verification window).
 
@@ -735,7 +733,7 @@ Rollback: until step 7, revert nginx proxy host upstream to the old `nextjs-clie
 4. **Search UX**: full-page navigation on tag toggle/search submit differs from Next client-side transition; requirement says behavior/URL preserved, not transition. If snappiness matters, can add JS partial search update later.
 5. **Admin token in localStorage**: preserved from current; moving to HttpOnly cookie would improve security but requires auth API changes (out of scope). Document as known risk.
 6. **`/robots.txt` source mismatch**: `client/src/app/robots.txt` vs nginx `data/robots/robots.txt` should be diffed before cutover; serve the production behavior (currently nginx alias) or the client file if intended. Confirm.
-7. **Locale cleanup**: confirm whether `en.json` should be removed or kept inactive; currently routing only supports Arabic and `/en` redirects. Design keeps `en.json` optionally archived, no switcher.
+7. **Locale cleanup**: confirm whether `en.json` should be removed or kept inactive; currently routing only supports Arabic and `/en` redirects are dropped. Design keeps `en.json` optionally archived, no switcher.
 8. **Build tooling for Tailwind**: need a pinned standalone Tailwind binary (or committed compiled CSS plus CI diff check). Ensure Docker/CI has network/artifact access; no Node runtime.
 9. **`GetMeme` error classification**: changing `MemeService.GetMeme` to return `codes.NotFound` for `sql.ErrNoRows` and gateway JSON status 404 is a small API behavior improvement; confirm acceptable (Next client already treated it as not found). Alternatively map errors only in HTML path.
 10. **In-process MemeService vs gRPC**: `server.New` currently creates `NewMemeService(db, log, storage)` in-process (despite proto/gRPC interface), so page handlers use it directly; if deployment switches to remote gRPC, handlers remain interface-based and continue to work.

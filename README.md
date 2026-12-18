@@ -11,8 +11,20 @@ The memeService currently stores the memes in R2
 
 The backend is made of 2 services:
 
--   **MemeService**: which handles storing and retrieving the memes
--   **Gateway**: acts as a REST client to **MemeService** and handles rate limiting, request validations, serving the images and as a caching layer (not yet implemented)
+-   **Gateway**: a single Go binary that serves the server-rendered web UI (embedded templates, CSS, scripts, fonts, and public images), the REST API, admin endpoints, and image serving.
+-   **Image resizing sidecar**: a pinned internal-only `imgproxy` container used by the Gateway for signed `/_img/*` resizing requests.
+
+## Local development
+
+Prerequisites: Go 1.25, Docker, and the [Tailwind CSS standalone CLI](https://github.com/tailwindlabs/tailwindcss/releases) (v3.4.x) on `PATH` (or pass `TAILWIND=/path/to/tailwindcss`). No Node.js is required.
+
+1. Run `make web-assets` in `server/` after changing Tailwind inputs/templates/scripts; this regenerates the committed, embedded `internal/web/static/css/app.css`.
+2. Start PostgreSQL with `make db-up`, then run the gateway with `make server-up` (or bring up the whole dev stack with `docker compose -f development.docker-compose.yml up --build`, which includes the `imgproxy` sidecar).
+3. The gateway serves the site and API at `http://localhost:8080`. See `server/config/config.yaml.sample` for runtime configuration (`PUBLIC_BASE_URL`, `IMGPROXY_*`, analytics, feedback URL).
+
+## Deployment
+
+Build `server/backend.Dockerfile` from the `server/` context; it produces a Go-only Alpine image with the web assets embedded. Production Compose runs the backend plus the internal `ghcr.io/imgproxy/imgproxy:v4.0.27` sidecar on the internal network (no published imgproxy port). Set `IMGPROXY_KEY` and `IMGPROXY_SALT` (hex-encoded, matching on both services) and the other `PUBLIC_BASE_URL`/`IMGPROXY_*` variables via environment/secret; nginx proxies `/` and `/api`/`/imgs` to the gateway on port 8080.
 
 
 

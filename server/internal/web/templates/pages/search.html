@@ -1,0 +1,46 @@
+{{define "content"}}
+{{template "hero_search_banner" .Hero}}
+<section class="w-full flex-1 mt-4 gap-2 flex flex-col overflow-hidden" data-search-page{{if .HasQuery}} data-analytics-query="{{.Query}}"{{end}}>
+  <div class="w-full max-w-2xl relative text-gray-800 mx-auto px-2">
+    <form action="/search" method="GET">
+      <input required name="query" id="searchBar" type="text" value="{{.Query}}" placeholder="{{t "search" "meme-search"}}" data-scroll-on-focus class="w-full px-6 py-4 rounded-lg text-lg shadow-lg pr-14">
+      <button type="submit" aria-label="{{t "Home" "search"}}">
+        {{template "icon_search" "absolute right-4 top-0 mt-4 text-gray-400 h-6 w-6"}}
+      </button>
+    </form>
+  </div>
+  {{if .HasQuery}}
+  {{if .NoMatch}}
+  <div class="h-12 flex flex-col justify-center">
+    <h2 class="text-xl font-bold text-center p-4">{{t "search" "no-matches"}}</h2>
+  </div>
+  {{end}}
+  {{if .Error}}
+  <div class="h-12 flex flex-col justify-center mt-8">
+    <h2 class="text-xl font-bold text-center p-4">We encountered a problem while looking for your memes</h2>
+  </div>
+  {{end}}
+  <div class="font-bold relative mx-2 h-10 flex items-center justify-center group">
+    <div class="flex gap-2 justify-center absolute" data-tags-track style="left: 0">
+      {{range .Tags}}
+      <a href="{{.URL}}" data-pressed="{{.Pressed}}" aria-pressed="{{.Pressed}}" class="inline-flex items-center justify-center gap-2 rounded-md text-sm font-medium transition-colors hover:bg-muted hover:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-9 px-2 min-w-9 p-2 text-center text-nowrap {{if .Pressed}}bg-accent text-accent-foreground{{else}}bg-primary text-secondary{{end}}">{{.Name}}</a>
+      {{end}}
+    </div>
+    <button type="button" data-tags-arrow="right" aria-label="Scroll tags right" class="md:hidden group-hover:inline-block absolute right-4 top-1 rounded-full p-1 h-8 w-8 bg-secondary text-primary hover:bg-secondary/80 inline-flex items-center justify-center">
+      {{template "icon_chevron_right" "h-4 w-4 m-auto"}}
+    </button>
+    <button type="button" data-tags-arrow="left" aria-label="Scroll tags left" class="md:hidden group-hover:inline-block absolute left-4 top-1 rounded-full p-1 h-8 w-8 bg-secondary text-primary hover:bg-secondary/80 inline-flex items-center justify-center">
+      {{template "icon_chevron_left" "h-4 w-4 m-auto"}}
+    </button>
+  </div>
+  {{if .NoMatch}}
+  <p class="text-center">{{t "search" "you-might-like"}}</p>
+  {{template "timeline" .Recommendations}}
+  {{else}}
+  {{template "timeline" .Results}}
+  {{end}}
+  {{else}}
+  <div class="flex-1" data-search-results-empty></div>
+  {{end}}
+</section>
+{{end}}

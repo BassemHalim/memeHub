@@ -1,0 +1,63 @@
+{{define "content"}}
+<div class="w-full flex flex-col flex-1 items-center gap-6 pb-10" dir="ltr">
+  <div data-admin-login dir="ltr">
+    <h1 class="text-3xl font-bold">Admin Login</h1>
+    <form class="flex flex-col gap-4" dir="ltr">
+      <input type="text" name="username" placeholder="Username" class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-base shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 md:text-sm">
+      <input type="password" name="password" placeholder="Password" class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-base shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 md:text-sm">
+      <button type="submit" class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground shadow hover:bg-primary/90 h-9 px-4 py-2">Login</button>
+    </form>
+    <div data-admin-login-error class="text-red-500 text-sm mt-2" hidden></div>
+  </div>
+
+  <div data-admin-panel hidden>
+    <div class="w-full flex flex-col flex-1 items-center gap-6">
+      <div class="flex justify-around items-center max-w-lg gap-3">
+        <h1 class="text-3xl font-bold">Admin Panel</h1>
+        <button type="button" data-admin-logout class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground shadow hover:bg-primary/90 h-9 px-4 py-2">Logout</button>
+      </div>
+
+      <div class="w-full max-w-5xl px-4">
+        <h2 class="text-xl font-semibold mb-3">Site Banner</h2>
+        <div data-banner-preview class="w-full"></div>
+        <div class="flex flex-col gap-3 border rounded-lg p-4 bg-black text-white shadow-sm">
+          <textarea data-banner-text class="w-full border rounded p-2 text-sm bg-slate-500 resize-none" rows="2" placeholder="Banner text (leave empty to hide)"></textarea>
+          <div class="flex gap-4 items-center">
+            <label class="text-sm flex items-center gap-2">
+              Background
+              <input type="color" data-banner-bg value="#1d4ed8" class="w-8 h-8 cursor-pointer rounded">
+            </label>
+            <label class="text-sm flex items-center gap-2">
+              Text color
+              <input type="color" data-banner-fg value="#ffffff" class="w-8 h-8 cursor-pointer rounded">
+            </label>
+          </div>
+          <div class="flex gap-2">
+            <button type="button" data-banner-save class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground shadow hover:bg-primary/90 h-8 px-3">Save</button>
+            <button type="button" data-banner-clear class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 bg-destructive text-destructive-foreground shadow-sm hover:bg-destructive/90 h-8 px-3">Clear banner</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="w-full max-w-5xl px-4">
+        <h2 class="text-xl font-semibold mb-3">Pending Approvals<span data-admin-pending-count class="text-sm font-normal text-gray-500 ml-2"></span></h2>
+        <div data-admin-pending class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+          <p class="text-gray-500">Loading...</p>
+        </div>
+      </div>
+
+      <div class="gap-4 text-black relative">
+        <form data-admin-lookup-form>
+          <input required name="query" id="searchBar" type="text" data-admin-lookup-input placeholder="Search memes by id" class="w-full px-6 py-4 rounded-lg text-lg shadow-lg pr-14">
+          <button type="submit" aria-label="Search">
+            {{template "icon_search" "absolute right-4 top-0 mt-4 text-gray-400 h-6 w-6"}}
+          </button>
+        </form>
+        <div data-admin-search-result></div>
+      </div>
+
+      {{template "timeline" .AdminTimeline}}
+    </div>
+  </div>
+</div>
+{{end}}

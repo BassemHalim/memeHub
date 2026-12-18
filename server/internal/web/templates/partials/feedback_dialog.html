@@ -1,0 +1,12 @@
+{{define "feedback_dialog"}}
+<dialog id="feedback-dialog" data-feedback-dialog data-src="{{.FeedbackURL}}" class="fixed left-[50%] top-[50%] z-50 w-[calc(100%_-_2rem)] max-w-lg translate-x-[-50%] translate-y-[-50%] m-0 p-0 border-0 bg-transparent shadow-xl open:block">
+  <div class="relative bg-[#060c18] border border-white/10 rounded-xl shadow-xl w-full max-w-lg overflow-hidden">
+    <div class="flex items-center justify-end px-4 py-3 border-b border-white/10">
+      <button type="button" data-close-feedback aria-label="Close feedback" class="p-1 rounded-lg hover:bg-white/10 transition-colors">
+        {{template "icon_x" "h-5 w-5"}}
+      </button>
+    </div>
+    <iframe data-feedback-iframe width="100%" height="520" title="Feedback form" class="border-0">Loading…</iframe>
+  </div>
+</dialog>
+{{end}}

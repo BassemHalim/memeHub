@@ -8,3 +8,38 @@ port: 8080
 rate_limit: 100
 burst_rate: 10
 log_level: -4
+
+# Public origin used for canonical/OG links and share URLs.
+# Dev example: http://localhost:8080
+public_base_url: "https://qasrelmemez.com"
+
+# Google Analytics measurement ID. Leave empty to disable analytics.
+# Can also be set with GOOGLE_ANALYTICS_TAG.
+google_analytics_tag: ""
+
+# Feedback form URL shown in the header modal. Leave empty to hide feedback.
+# Can also be set with FEEDBACK_FORM_URL.
+feedback_form_url: ""
+
+# "production" or "development" (development enables dev-only diagnostics).
+# Can also be set with APP_ENV.
+app_env: "production"
+
+# Internal URL of the imgproxy sidecar used for signed /_img/* requests.
+# Can also be set with IMGPROXY_URL.
+imgproxy_url: "http://imgproxy:8080"
+# Public/proxied path prefix; must match the sidecar's IMGPROXY_PATH_PREFIX.
+imgproxy_path_prefix: "/_img"
+
+# Hex-encoded 32-byte secrets shared with imgproxy (64 hex characters each).
+# Generate per environment and pass via env/secret; never commit real values.
+# Dev-only examples are documented in development.docker-compose.yml.
+# Can also be set with IMGPROXY_KEY / IMGPROXY_SALT.
+imgproxy_key: ""
+imgproxy_salt: ""
+
+# Source URL prefixes accepted for resizing. Each entry must end with "/".
+# Keep this list in sync with the imgproxy sidecar configuration.
+imgproxy_allowed_sources:
+    - "https://imgs.qasrelmemez.com/imgs/"
+    - "https://qasrelmemez.com/imgs/"

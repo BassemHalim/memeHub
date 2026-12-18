@@ -1,0 +1,17 @@
+{{define "recommendation_card"}}
+<div class="hover:scale-[1.02] transition-transform">
+  <div class="border bg-card text-card-foreground shadow flex">
+    <div class="pl-2 flex flex-col justify-center flex-1 w-32 h-32">
+      <a href="{{.PageURL}}" class="block w-full h-full">
+        {{if .Picture}}{{template "meme_picture" .Picture}}{{end}}
+      </a>
+    </div>
+    <div class="flex flex-col flex-1 p-2">
+      <a href="{{.PageURL}}" class="font-bold text-xs">{{.Name}}</a>
+      <div class="flex flex-wrap gap-1">
+        {{range $i, $tag := .Tags}}{{if lt $i 4}}<a href="{{searchQueryURL $tag}}" class="text-xs text-gray-500">#{{$tag}}</a>{{end}}{{end}}
+      </div>
+    </div>
+  </div>
+</div>
+{{end}}

@@ -1,0 +1,21 @@
+{{define "timeline"}}
+<section class="container mx-auto py-4 px-4 grow-2">
+  <div class="timeline-masonry" data-timeline data-sort="{{.Sort}}" data-page="{{.Page}}" data-page-size="{{.PageSize}}" data-total-pages="{{.TotalPages}}" data-has-more="{{.HasMore}}" data-admin="{{.Admin}}"{{if .NoInfinite}} data-no-infinite="true"{{end}}>
+    {{range .Memes}}
+    <div class="timeline-item" data-meme-id="{{.Meme.ID}}">{{template "meme_card" .}}</div>
+    {{end}}
+  </div>
+  {{if or .Admin (not .NoInfinite)}}
+  <div data-timeline-sentinel></div>
+  <div data-timeline-loader hidden>
+    <div class="my-4 flex justify-center">
+      {{template "icon_loader_2" "my-4 h-8 w-8 animate-spin mx-auto"}}
+    </div>
+  </div>
+  <div data-timeline-error hidden class="text-center py-4">
+    <p class="mb-2">We encountered a problem while loading memes</p>
+    <button type="button" data-timeline-retry class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring bg-primary text-primary-foreground shadow hover:bg-primary/90 h-9 px-4 py-2">Retry</button>
+  </div>
+  {{end}}
+</section>
+{{end}}

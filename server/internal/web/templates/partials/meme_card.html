@@ -1,0 +1,40 @@
+{{define "meme_card"}}{{if .Admin}}<div class="border-2 border-primary rounded-lg p-2" data-admin-card data-meme-id="{{.Meme.ID}}" data-name="{{.Meme.Name}}" data-tags="{{.Meme.TagsJSON}}" data-image-url="{{.Meme.ImageURL}}" data-extension="{{.Meme.Extension}}">
+  <div class="flex justify-center gap-2 m-2">
+    <button type="button" data-admin-delete aria-label="Delete meme" class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 bg-primary text-primary-foreground shadow hover:bg-primary/90 h-9 px-4 py-2 text-red-700">
+      {{template "icon_trash" ""}}
+    </button>
+    <button type="button" data-admin-edit aria-label="Edit meme" class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 bg-primary text-primary-foreground shadow hover:bg-primary/90 h-9 px-4 py-2">
+      {{template "icon_edit" ""}}
+    </button>
+    <div class="flex gap-2 text-sm items-center">
+      <span>&darr;{{.Meme.DownloadCount}}</span>
+      <span>{{.Meme.ShareCount}}</span>
+    </div>
+  </div>
+{{end}}<div data-meme-card data-meme-id="{{.Meme.ID}}" data-name="{{.Meme.Name}}" data-tags="{{.Meme.TagsJSON}}" data-image-url="{{.Meme.ImageURL}}" data-extension="{{.Meme.Extension}}" data-variant="{{.Variant}}"{{if .Admin}} data-admin="true"{{end}} class="container relative overflow-hidden shadow-lg w-full meme-card border bg-card text-card-foreground">
+  <div class="relative group">
+    <div class="absolute w-full h-full inset-0p z-10"></div>
+    {{if .Meme.Picture}}{{template "meme_picture" .Meme.Picture}}{{end}}
+    <div class="meme-card-controls meme-card-overlay absolute top-1 right-2 m-2 space-x-2 z-10{{if eq .Variant "page"}} flex{{end}}">
+      <button type="button" data-action="download" aria-label="download meme" class="bg-primary border-transparent text-primary-foreground shadow rounded-full w-9 h-9 md:w-8 md:h-8 disabled:opacity-50"{{if not .Meme.ID}} disabled{{end}}>
+        {{template "icon_download" "mx-auto"}}
+      </button>
+      <a href="https://qasrelmemez.com/meme/{{.Meme.ID}}" data-action="share" aria-label="share meme" class="inline-flex justify-center items-center bg-primary border-transparent text-primary-foreground shadow rounded-full w-9 h-9 md:w-8 md:h-8">
+        {{template "icon_share" "mx-auto"}}
+      </a>
+      {{if not .Meme.IsGIF}}
+      <a href="{{.Meme.EditURL}}" aria-label="edit meme" class="bg-primary border-transparent text-primary-foreground shadow inline-flex justify-center items-center rounded-full w-9 h-9 md:w-8 md:h-8">
+        {{template "icon_pencil_line" ""}}
+      </a>
+      {{end}}
+    </div>
+    <div class="meme-card-info meme-card-overlay absolute bottom-0 left-0 right-0 bg-gray-800/50 text-white p-2 backdrop-blur-sm flex flex-col gap-2 z-20 {{if eq .Variant "page"}}text-lg font-bold p-3{{else}}text-xs{{end}}">
+      <a href="{{searchQueryURL .Meme.Name}}" class="font-bold text-sm hover:text-amber-400">{{.Meme.Name}}</a>
+      <div class="flex flex-wrap gap-2 ">
+        {{range .Meme.Badges}}
+        <a href="{{searchQueryURL .}}" class="my-[2px] hover:text-amber-400" dir="{{if containsArabic .}}rtl{{else}}ltr{{end}}">#{{replaceSpaces .}}</a>
+        {{end}}
+      </div>
+    </div>
+  </div>
+</div>{{if .Admin}}</div>{{end}}{{end}}

@@ -13,9 +13,9 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"github.com/BassemHalim/memesHub/internal/utils"
-	"github.com/BassemHalim/memesHub/internal/storage"
 	pb "github.com/BassemHalim/memesHub/internal/proto/memeService"
+	"github.com/BassemHalim/memesHub/internal/storage"
+	"github.com/BassemHalim/memesHub/internal/utils"
 	"github.com/lib/pq"
 )
 
@@ -141,6 +141,9 @@ func (s *MemeService) GetMeme(ctx context.Context, req *pb.GetMemeRequest) (*pb.
 		WHERE id = $1
 		`, req.Id).Scan(&resp.MediaUrl, &resp.MediaType, &resp.Name, &dimensions, &resp.DownloadCount, &resp.ShareCount)
 	if err != nil {
+		if err == sql.ErrNoRows {
+			return nil, s.handleError("meme not found", err, codes.NotFound)
+		}
 		return nil, s.handleError("error getting meme", err, codes.Internal)
 	}
 	resp.Dimensions = dimensions

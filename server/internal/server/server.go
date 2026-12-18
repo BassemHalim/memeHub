@@ -26,6 +26,9 @@ import (
 	"github.com/BassemHalim/memesHub/internal/db"
 	"github.com/BassemHalim/memesHub/internal/meme"
 	"github.com/BassemHalim/memesHub/internal/storage"
+	"github.com/BassemHalim/memesHub/internal/web"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	pb "github.com/BassemHalim/memesHub/internal/proto/memeService"
 	rateLimiter "github.com/BassemHalim/memesHub/internal/rate-limiter/IP_ratelimiter"
@@ -55,6 +58,9 @@ type Server struct {
 	log             *slog.Logger
 	client          *http.Client
 	cache           *cache.Cache
+	renderer        *web.Renderer
+	imageBuilder    *web.ImageBuilder
+	imageClient     *http.Client
 }
 
 func New(config *config.Config, rateLimiter *rateLimiter.RateLimiter, log *slog.Logger, client *http.Client, cache *cache.Cache) (*Server, error) {
@@ -68,15 +74,50 @@ func New(config *config.Config, rateLimiter *rateLimiter.RateLimiter, log *slog.
 }
 
 // newWithMemeService is used in tests to inject a mock MemeServiceClient.
-func newWithMemeService(memeService MemeServiceClient, config *config.Config, rateLimiter *rateLimiter.RateLimiter, log *slog.Logger, client *http.Client, cache *cache.Cache) (*Server, error) {
+func newWithMemeService(memeService MemeServiceClient, cfg *config.Config, rateLimiter *rateLimiter.RateLimiter, log *slog.Logger, client *http.Client, memeCache *cache.Cache) (*Server, error) {
+	if log == nil {
+		log = slog.Default()
+	}
+	if client == nil {
+		client = &http.Client{Timeout: 10 * time.Second}
+	}
+	if memeCache == nil {
+		memeCache = cache.New(2*time.Hour, 2*time.Hour)
+	}
+	renderer, err := web.NewRenderer(log)
+	if err != nil {
+		return nil, err
+	}
+	imageCfg := web.ImageConfig{PathPrefix: "/_img"}
+	if cfg != nil {
+		imageCfg = web.ImageConfig{
+			PathPrefix:     cfg.ImgproxyPathPrefix,
+			Key:            cfg.ImgproxyKey,
+			Salt:           cfg.ImgproxySalt,
+			AllowedSources: cfg.ImgproxyAllowedSources,
+		}
+	}
+	imageClient := &http.Client{
+		Timeout: 20 * time.Second,
+		Transport: &http.Transport{
+			DisableCompression:  true,
+			ForceAttemptHTTP2:   true,
+			MaxIdleConns:        100,
+			IdleConnTimeout:     90 * time.Second,
+			TLSHandshakeTimeout: 10 * time.Second,
+		},
+	}
 	return &Server{
 		memeService:     memeService,
-		config:          config,
+		config:          cfg,
 		RateLimiter:     rateLimiter,
 		structValidator: validator.New(validator.WithRequiredStructEnabled()),
 		log:             log,
 		client:          client,
-		cache:           cache,
+		cache:           memeCache,
+		renderer:        renderer,
+		imageBuilder:    web.NewImageBuilder(imageCfg),
+		imageClient:     imageClient,
 	}, nil
 }
 
@@ -406,6 +447,10 @@ func (s *Server) GetMeme(w http.ResponseWriter, r *http.Request) {
 		Id: idString,
 	})
 	if err != nil {
+		if status.Code(err) == codes.NotFound || strings.Contains(strings.ToLower(err.Error()), "not found") {
+			s.handleError(w, err, "Meme not found", http.StatusNotFound)
+			return
+		}
 		s.handleError(w, err, "Failed to fetch meme", http.StatusInternalServerError)
 		return
 	}

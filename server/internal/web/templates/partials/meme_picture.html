@@ -1,0 +1,5 @@
+{{define "meme_picture"}}{{if .IsDirect}}<img src="{{.Src}}" alt="{{.Alt}}" width="{{.Width}}" height="{{.Height}}" loading="{{.Loading}}" fetchpriority="{{.FetchPriority}}" decoding="async" class="{{.Class}}">{{else}}<picture>
+  {{if .SrcsetAVIF}}<source type="image/avif" srcset="{{.SrcsetAVIF}}" sizes="{{.Sizes}}">{{end}}
+  {{if .SrcsetWebP}}<source type="image/webp" srcset="{{.SrcsetWebP}}" sizes="{{.Sizes}}">{{end}}
+  <img src="{{.Src}}"{{if .SrcsetFallback}} srcset="{{.SrcsetFallback}}"{{end}} sizes="{{.Sizes}}" width="{{.Width}}" height="{{.Height}}" alt="{{.Alt}}" loading="{{.Loading}}" fetchpriority="{{.FetchPriority}}" decoding="async" class="{{.Class}}">
+</picture>{{end}}{{end}}

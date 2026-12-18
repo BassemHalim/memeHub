@@ -50,6 +50,13 @@ services:
             R2_ACCESS_KEY_SECRET: "<r2-secret>"
             R2_TOKEN_VALUE: "<r2-token>"
             STORAGE_BASE_URL: "example.com"
+            PUBLIC_BASE_URL: "https://example.com"
+            APP_ENV: production
+            IMGPROXY_URL: http://imgproxy:8080
+            IMGPROXY_PATH_PREFIX: /_img
+            IMGPROXY_KEY: "<64-hex-chars>"
+            IMGPROXY_SALT: "<64-hex-chars>"
+            IMGPROXY_ALLOWED_SOURCES: "https://imgs.qasrelmemez.com/imgs/,https://qasrelmemez.com/imgs/"
         networks:
             - memesHub_network
         ports:
@@ -57,19 +64,29 @@ services:
         depends_on:
             postgres:
                 condition: service_healthy
+            imgproxy:
+                condition: service_started
         volumes:
             - ./images:/app/images
             - ./config/config.yaml:/app/config.yaml
             - ./config/banner.json:/app/banner.json
 
-    client:
-        image: memesHub/client
-        build:
-            context: ../client
-            dockerfile: Dockerfile
-        container_name: memes-client
-        ports:
-            - "127.0.0.1:3000:3000"
+    imgproxy:
+        image: ghcr.io/imgproxy/imgproxy:v4.0.27
+        container_name: memes-imgproxy
+        environment:
+            IMGPROXY_BIND: ":8080"
+            IMGPROXY_PATH_PREFIX: "/_img"
+            IMGPROXY_KEY: "<64-hex-chars>"
+            IMGPROXY_SALT: "<64-hex-chars>"
+            IMGPROXY_ALLOWED_SOURCES: "https://imgs.qasrelmemez.com/imgs/,https://qasrelmemez.com/imgs/"
+            IMGPROXY_ALLOW_PRIVATE_SOURCE_ADDRESSES: "false"
+            IMGPROXY_ALLOW_LOOPBACK_SOURCE_ADDRESSES: "false"
+            IMGPROXY_ALLOW_LINK_LOCAL_SOURCE_ADDRESSES: "false"
+            IMGPROXY_MAX_SRC_RESOLUTION: "50"
+            IMGPROXY_MAX_SRC_FILE_SIZE: "20971520"
+            IMGPROXY_MAX_RESULT_DIMENSION: "4096"
+            IMGPROXY_TTL: "31536000"
         networks:
             - memesHub_network
 

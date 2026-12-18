@@ -1,0 +1,89 @@
+{{define "meme_dialog"}}
+<dialog id="meme-dialog" data-meme-dialog data-mode="upload" class="fixed left-[50%] top-[50%] z-50 w-full max-w-lg translate-x-[-50%] translate-y-[-50%] m-0 gap-4 border bg-background p-6 shadow-lg duration-200 sm:rounded-lg overflow-y-auto sm:max-w-[425px] max-h-[80vh] sm:p-6 md:max-h-[90vh] open:grid">
+  <form data-meme-form novalidate class="space-y-1">
+    <div class="flex flex-col space-y-1.5 text-center">
+      <h2 data-dialog-title class="text-lg font-semibold leading-none tracking-tight">{{t "uploadMeme" "title"}}</h2>
+      <p data-dialog-description class="text-sm text-muted-foreground">{{t "uploadMeme" "description"}}</p>
+      <p data-dialog-duplicate class="text-sm text-muted-foreground font-medium text-blue-600">{{t "uploadMeme" "duplicate-check"}}</p>
+      <p data-dialog-note class="text-sm text-muted-foreground font-medium text-red-500">{{t "uploadMeme" "note"}}</p>
+    </div>
+
+    <div data-dialog-error hidden class="text-center">
+      {{template "icon_triangle_alert" "mx-auto text-red-500 h-[100px] w-[100px]"}}
+      <h2 class="font-bold text-lg">{{t "uploadMeme" "upload-error-title"}}</h2>
+      <p>{{t "uploadMeme" "upload-error-description"}}</p>
+    </div>
+
+    <div class="space-y-2">
+      <label for="meme-name" class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">{{t "uploadMeme" "name"}}</label>
+      <input id="meme-name" name="name" type="text" placeholder="{{t "uploadMeme" "name-placeholder"}}" class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-base shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 md:text-sm">
+      <p data-error-for="name" hidden class="text-sm text-destructive"></p>
+    </div>
+
+    <div class="space-y-2">
+      <label for="meme-tags" class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">{{t "uploadMeme" "tags"}}</label>
+      <div data-tag-picker class="relative">
+        <div class="min-h-10 rounded-md border border-input text-base md:text-sm ring-offset-background focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 px-3 py-2 cursor-text">
+          <div class="relative flex flex-wrap gap-1 items-center">
+            <div data-tag-selected class="contents"></div>
+            <input id="meme-tags" data-tag-input type="text" role="combobox" aria-expanded="false" aria-autocomplete="list" autocomplete="off" placeholder="{{t "uploadMeme" "tags-placeholder"}}" class="flex-1 bg-transparent outline-none placeholder:text-muted-foreground ml-1 min-w-[8rem]">
+            <button type="button" data-tag-clear aria-label="Clear tags" class="absolute right-0 h-6 w-6 p-0 hidden">
+              {{template "icon_x" ""}}
+            </button>
+          </div>
+        </div>
+        <div data-tag-options role="listbox" class="hidden absolute top-1 z-10 w-full rounded-md border bg-popover text-popover-foreground shadow-md outline-none max-h-[300px] overflow-y-auto overflow-x-hidden p-1"></div>
+      </div>
+      <p class="text-sm text-muted-foreground">{{t "uploadMeme" "tags-note"}}</p>
+      <p data-error-for="tags" hidden class="text-sm text-destructive"></p>
+    </div>
+
+    <div class="space-y-2">
+      <label for="meme-image-url" class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">{{t "uploadMeme" "image-url"}}</label>
+      <input id="meme-image-url" name="imageUrl" type="url" placeholder="{{t "uploadMeme" "image-url-placeholder"}}" class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-base shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 md:text-sm">
+      <p class="text-sm text-muted-foreground">{{t "uploadMeme" "image-url-note"}}</p>
+      <p data-error-for="imageUrl" hidden class="text-sm text-destructive"></p>
+    </div>
+
+    <div class="flex justify-around items-center px-4">
+      <div class="h-px border-0 w-2/5 bg-gray-300"></div>
+      <div class="text-center mx-2">{{t "uploadMeme" "or"}}</div>
+      <div class="h-px border-0 w-2/5 bg-gray-300"></div>
+    </div>
+
+    <div class="space-y-2">
+      <div class="p-4 flex justify-center items-center">
+        <label for="meme-image" class="mx-auto w-24 h-24 bg-primary text-secondary rounded-md flex justify-center items-center outline-primary outline-offset-4 outline-2 outline-dashed cursor-pointer overflow-hidden">
+          <span data-upload-placeholder class="flex flex-col items-center justify-center text-center text-sm">
+            {{template "icon_plus" "h-4 w-4"}}
+            {{t "uploadMeme" "upload-image"}}
+          </span>
+          <img data-image-preview hidden alt="uploaded image" class="w-24 h-24 mx-auto rounded-md object-cover">
+        </label>
+        <input id="meme-image" name="image" type="file" accept="image/*" class="invisible sr-only">
+      </div>
+      <p data-error-for="image" hidden class="text-sm text-destructive text-center"></p>
+      <p data-error-for="imageOrUrl" hidden class="text-sm text-destructive text-center"></p>
+    </div>
+
+    <div class="flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2 gap-2 pt-2">
+      <button type="button" data-close-dialog class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 bg-secondary text-secondary-foreground shadow-sm hover:bg-secondary/80 h-9 px-4 py-2">{{t "uploadMeme" "cancel"}}</button>
+      <button type="submit" data-dialog-submit class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground shadow hover:bg-primary/90 h-9 px-4 py-2">{{t "uploadMeme" "submit"}}</button>
+    </div>
+  </form>
+
+  <div data-dialog-success hidden>
+    <div class="grid gap-4">
+      <div class="flex flex-col space-y-1.5 text-center">
+        <h2 class="text-lg font-semibold leading-none tracking-tight">{{t "uploadMeme" "success-title"}}</h2>
+        <p class="text-sm text-muted-foreground">{{t "uploadMeme" "success-description"}}</p>
+      </div>
+      <a data-success-link hidden href="#"><span class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring bg-primary text-primary-foreground shadow hover:bg-primary/90 h-9 px-4 py-2">Meme Page</span></a>
+    </div>
+  </div>
+
+  <button type="button" data-close-dialog aria-label="Close" class="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none">
+    {{template "icon_x" "h-4 w-4"}}
+  </button>
+</dialog>
+{{end}}

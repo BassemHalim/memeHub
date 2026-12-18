@@ -1,0 +1,12 @@
+{{define "timeline_fragment"}}
+<div class="timeline-masonry" data-fragment data-page="{{.Page}}" data-total-pages="{{.TotalPages}}" data-has-more="{{.HasMore}}" data-sort="{{.Sort}}" data-page-size="{{.PageSize}}" data-admin="{{.Admin}}">
+  {{range .Memes}}
+  <div class="timeline-item">{{template "meme_card" .}}</div>
+  {{end}}
+</div>
+{{end}}
+{{define "admin_meme_fragment"}}
+<div class="timeline-masonry" data-fragment data-page="1" data-total-pages="1" data-has-more="false">
+  <div class="timeline-item">{{template "meme_card" .}}</div>
+</div>
+{{end}}
