@@ -153,4 +153,5 @@ type ErrorPageData struct {
 
 type NotFoundPageData struct {
 	BaseData
+	IsMeme bool
 }

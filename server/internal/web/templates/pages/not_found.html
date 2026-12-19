@@ -1,11 +1,20 @@
 {{define "content"}}
 <div class="text-center mx-auto max-w-sm md:max-w-md">
+  {{if .IsMeme}}
   <h1 class="text-4xl font-bold mt-10">
-    Not Found <br>
+    {{t "notFound" "meme-title"}} <br>
   </h1>
   <span class="text-2xl font-bold text-red-500">
-    The meme you are looking for does not exist <br>
-    it can be deleted or never existed Please check the URL and try again
+    {{t "notFound" "meme-message"}} <br>
+    {{t "notFound" "meme-hint"}}
   </span>
+  {{else}}
+  <h1 class="text-4xl font-bold mt-10">
+    {{t "notFound" "title"}} <br>
+  </h1>
+  <span class="text-2xl font-bold text-red-500">
+    {{t "notFound" "message"}}
+  </span>
+  {{end}}
 </div>
 {{end}}

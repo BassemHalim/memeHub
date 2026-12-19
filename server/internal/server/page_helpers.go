@@ -440,6 +440,7 @@ func (s *Server) pageNotFound(w http.ResponseWriter, r *http.Request, id string)
 	}
 	data := web.NotFoundPageData{
 		BaseData: s.baseData(r, r.URL.Path, meta),
+		IsMeme:   id != "",
 	}
 	s.renderer.ExecutePage(w, http.StatusNotFound, "not_found", data)
 }
@@ -448,7 +449,7 @@ func (s *Server) serverErrorPage(w http.ResponseWriter, r *http.Request, err err
 	s.log.Error("page rendering failed", "path", r.URL.Path, "error", err)
 	data := web.ErrorPageData{
 		BaseData: s.baseData(r, r.URL.Path, s.rootMeta()),
-		Message:  "Something went wrong. Please try again later.",
+		Message:  s.renderer.Messages().T("errors", "generic-message"),
 	}
 	s.renderer.ExecutePage(w, http.StatusInternalServerError, "error", data)
 }

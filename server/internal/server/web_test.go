@@ -276,8 +276,11 @@ func TestHomeEmptyAndErrorStates(t *testing.T) {
 		t.Fatalf("timeline error status = %d", w.Code)
 	}
 	body := w.Body.String()
-	if !strings.Contains(body, "We encountered a problem while loading memes") {
+	if !strings.Contains(body, "حصلت مشكلة وإحنا بنحمل الميمز") {
 		t.Errorf("timeline error message missing")
+	}
+	if !strings.Contains(body, "جرب تاني") {
+		t.Errorf("timeline retry label missing")
 	}
 	if !strings.Contains(body, `data-has-more="false"`) {
 		t.Errorf("error timeline should not have more pages")
@@ -366,7 +369,7 @@ func TestSearchPageStates(t *testing.T) {
 	if w.Code != http.StatusOK {
 		t.Fatalf("search error status = %d", w.Code)
 	}
-	if !strings.Contains(w.Body.String(), "We encountered a problem while looking for your memes") {
+	if !strings.Contains(w.Body.String(), "حصلت مشكلة وإحنا بندور على الميمز") {
 		t.Errorf("search error copy missing")
 	}
 }
@@ -400,8 +403,8 @@ func TestMemeRedirectAndDetail(t *testing.T) {
 	if w.Code != http.StatusNotFound {
 		t.Errorf("invalid id status = %d", w.Code)
 	}
-	if !strings.Contains(w.Body.String(), "The meme you are looking for does not exist") {
-		t.Errorf("custom 404 copy missing")
+	if !strings.Contains(w.Body.String(), "الميم اللي بتدور عليه مش موجود") {
+		t.Errorf("custom meme 404 copy missing")
 	}
 
 	// Missing meme.
@@ -475,7 +478,7 @@ func TestMemePageServerError(t *testing.T) {
 	if w.Code != http.StatusInternalServerError {
 		t.Fatalf("status = %d, want 500", w.Code)
 	}
-	if !strings.Contains(w.Body.String(), "Something went wrong") {
+	if !strings.Contains(w.Body.String(), "حصلت مشكلة") {
 		t.Errorf("error page copy missing")
 	}
 }
@@ -594,8 +597,20 @@ func TestDroppedLocaleRoutesAndFallback404(t *testing.T) {
 		if w.Code != http.StatusNotFound {
 			t.Errorf("GET %s status = %d, want 404 (no /en redirects)", path, w.Code)
 		}
-		if !strings.Contains(w.Body.String(), "Not Found") {
+		body := w.Body.String()
+		if !strings.Contains(body, "الصفحة مش موجودة") {
 			t.Errorf("GET %s did not render custom 404", path)
+		}
+		// Ignore the embedded app-config message catalog when checking that
+		// the visible page uses the generic copy.
+		visible := body
+		if i := strings.Index(visible, `<script type="application/json" id="app-config">`); i >= 0 {
+			if j := strings.Index(visible[i:], "</script>"); j >= 0 {
+				visible = visible[:i] + visible[i+j+len("</script>"):]
+			}
+		}
+		if strings.Contains(visible, "الميم اللي بتدور عليه مش موجود") {
+			t.Errorf("GET %s should render generic 404, not meme-specific copy", path)
 		}
 	}
 	if w := performRequest(mux, http.MethodPost, "/", nil); w.Code != http.StatusMethodNotAllowed {
