@@ -314,7 +314,7 @@ func TestSearchPageStates(t *testing.T) {
 		t.Fatalf("search status = %d", w.Code)
 	}
 	body := w.Body.String()
-	for _, want := range []string{`data-search-page`, `data-analytics-query="cat"`, `Funny Meme`, `aria-pressed="true"`} {
+	for _, want := range []string{`data-search-page`, `data-analytics-query="cat"`, `value="cat Funny"`, `Funny Meme`, `aria-pressed="true"`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("search page missing %q", want)
 		}

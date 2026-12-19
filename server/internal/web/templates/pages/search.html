@@ -3,7 +3,7 @@
 <section class="w-full flex-1 mt-4 gap-2 flex flex-col overflow-hidden" data-search-page{{if .HasQuery}} data-analytics-query="{{.Query}}"{{end}}>
   <div class="w-full max-w-2xl relative text-gray-800 mx-auto px-2">
     <form action="/search" method="GET">
-      <input required name="query" id="searchBar" type="text" value="{{.Query}}" placeholder="{{t "search" "meme-search"}}" data-scroll-on-focus class="w-full px-6 py-4 rounded-lg text-lg shadow-lg pr-14 font-medium bg-primary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring">
+      <input required name="query" id="searchBar" type="text" value="{{.SearchValue}}" placeholder="{{t "search" "meme-search"}}" data-scroll-on-focus class="w-full px-6 py-4 rounded-lg text-lg shadow-lg pr-14 font-medium bg-primary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring">
       <button type="submit" aria-label="{{t "Home" "search"}}">
         {{template "icon_search" "absolute right-4 top-0 mt-4 text-gray-400 h-6 w-6"}}
       </button>

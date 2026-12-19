@@ -96,6 +96,7 @@ func (s *Server) SearchPage(w http.ResponseWriter, r *http.Request) {
 	}
 
 	combined := strings.TrimSpace(strings.Join(append([]string{query}, selectedTags...), " "))
+	data.SearchValue = combined
 	ctx, cancel := context.WithTimeout(r.Context(), pageFetchTimeout)
 	defer cancel()
 	resp, err := s.fetchSearch(ctx, combined, 1, 100)

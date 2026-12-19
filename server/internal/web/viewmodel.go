@@ -121,6 +121,7 @@ type SearchPageData struct {
 	BaseData
 	Hero            HeroSearchView
 	Query           string
+	SearchValue     string
 	HasQuery        bool
 	SelectedTags    []string
 	Tags            []SearchTagView
