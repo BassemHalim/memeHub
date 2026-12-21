@@ -1321,6 +1321,7 @@ function createTagPicker(
   const selectedEl = root.querySelector<HTMLElement>("[data-tag-selected]");
   const optionsEl = root.querySelector<HTMLElement>("[data-tag-options]");
   const clearButton = root.querySelector<HTMLElement>("[data-tag-clear]");
+  const rowEl = root.querySelector<HTMLElement>("[data-tag-row]");
 
   let selected: string[] = [];
   let options = DEFAULT_TAG_OPTIONS.map((opt) => ({ ...opt }));
@@ -1402,6 +1403,9 @@ function createTagPicker(
       const hide = selected.length === 0;
       clearButton.hidden = hide;
       clearButton.classList.toggle("hidden", hide);
+    }
+    if (rowEl) {
+      rowEl.classList.toggle("pe-7", selected.length > 0);
     }
   }
 

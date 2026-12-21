@@ -24,10 +24,10 @@
       <label for="meme-tags" class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">{{t "uploadMeme" "tags"}}</label>
       <div data-tag-picker class="relative">
         <div class="min-h-10 rounded-md border border-input text-base md:text-sm ring-offset-background focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 px-3 py-2 cursor-text">
-          <div class="relative flex flex-wrap gap-1 items-center">
+          <div data-tag-row class="relative flex flex-wrap gap-1 items-center">
             <div data-tag-selected class="contents"></div>
             <input id="meme-tags" data-tag-input type="text" role="combobox" aria-expanded="false" aria-autocomplete="list" autocomplete="off" placeholder="{{t "uploadMeme" "tags-placeholder"}}" class="flex-1 bg-transparent outline-none placeholder:text-muted-foreground ml-1 min-w-[8rem]">
-            <button type="button" data-tag-clear aria-label="Clear tags" class="absolute right-0 h-6 w-6 p-0 hidden">
+            <button type="button" data-tag-clear aria-label="Clear tags" class="absolute end-0 top-1/2 -translate-y-1/2 h-6 w-6 p-0 hidden">
               {{template "icon_x" ""}}
             </button>
           </div>
