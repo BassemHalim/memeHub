@@ -154,11 +154,11 @@
 @media (max-width: 600px) {
   .meme-card[data-variant="timeline"] .meme-card-controls,
   .meme-card[data-variant="timeline"] .meme-card-overlay {
-    display: none;
-  }
-  .meme-card[data-variant="timeline"][data-mobile-controls-open="true"] .meme-card-controls,
-  .meme-card[data-variant="timeline"][data-mobile-controls-open="true"] .meme-card-overlay {
     display: flex;
+  }
+  .meme-card[data-variant="timeline"][data-mobile-controls-hidden="true"] .meme-card-controls,
+  .meme-card[data-variant="timeline"][data-mobile-controls-hidden="true"] .meme-card-overlay {
+    display: none;
   }
 }
 

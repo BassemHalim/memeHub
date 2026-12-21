@@ -440,14 +440,6 @@ const shareIconState = new WeakMap();
 const downloadIconState = new WeakMap();
 const shareTimers = new WeakMap();
 
-function closeAllMobileControls() {
-  document
-    .querySelectorAll<HTMLElement>('[data-meme-card][data-mobile-controls-open="true"]')
-    .forEach((card) => {
-      card.removeAttribute("data-mobile-controls-open");
-    });
-}
-
 function setShareSuccessIcon(anchor) {
   if (!anchor) return;
   if (!shareIconState.has(anchor)) {
@@ -645,19 +637,16 @@ function initCards() {
     }
 
     const card = target.closest("[data-meme-card]");
-    if (!card) {
-      closeAllMobileControls();
-      return;
-    }
+    if (!card) return;
 
     if (target.closest("a, button, input, textarea, select")) {
       return;
     }
 
-    const wasOpen = card.getAttribute("data-mobile-controls-open") === "true";
-    closeAllMobileControls();
-    if (!wasOpen) {
-      card.setAttribute("data-mobile-controls-open", "true");
+    if (card.getAttribute("data-mobile-controls-hidden") === "true") {
+      card.removeAttribute("data-mobile-controls-hidden");
+    } else {
+      card.setAttribute("data-mobile-controls-hidden", "true");
     }
   });
 }
