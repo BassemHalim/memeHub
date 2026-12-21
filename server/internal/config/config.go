@@ -2,12 +2,20 @@ package config
 
 import (
 	"fmt"
+	"net/url"
 	"os"
 	"strings"
 
 	"github.com/fsnotify/fsnotify"
 	"github.com/spf13/viper"
 	"google.golang.org/grpc/credentials"
+)
+
+// Default site and media origins. Override with MEDIA_BASE_URL /
+// public_base_url (or PUBLIC_BASE_URL) in config or env.
+const (
+	DefaultPublicBaseURL = "https://qasrelmemez.com"
+	DefaultMediaBaseURL  = "https://imgs.qasrelmemez.com"
 )
 
 type Config struct {
@@ -21,6 +29,7 @@ type Config struct {
 	Credentials        credentials.TransportCredentials
 
 	PublicBaseURL          string   `json:"public_base_url"`
+	MediaBaseURL           string   `json:"media_base_url"`
 	GoogleAnalyticsTag     string   `json:"google_analytics_tag"`
 	FeedbackFormURL        string   `json:"feedback_form_url"`
 	AppEnv                 string   `json:"app_env"`
@@ -55,6 +64,7 @@ func (c *Config) PrintConfig() {
 	fmt.Printf("Burst Rate:           %d\n", c.BurstRate)
 	fmt.Printf("Log Level:            %d\n", c.LogLevel)
 	fmt.Printf("Public Base URL:      %s\n", c.PublicBaseURL)
+	fmt.Printf("Media Base URL:       %s\n", c.MediaBaseURL)
 	fmt.Printf("App Env:              %s\n", c.AppEnv)
 	fmt.Printf("Imgproxy URL:         %s\n", c.ImgproxyURL)
 	fmt.Printf("Imgproxy Path Prefix: %s\n", c.ImgproxyPathPrefix)
@@ -83,6 +93,14 @@ func splitCSV(value string) []string {
 	return out
 }
 
+func hostFromURL(raw string) string {
+	u, err := url.Parse(raw)
+	if err != nil {
+		return ""
+	}
+	return u.Hostname()
+}
+
 func allowedSources() []string {
 	if raw := strings.TrimSpace(os.Getenv("IMGPROXY_ALLOWED_SOURCES")); raw != "" {
 		return splitCSV(raw)
@@ -90,7 +108,7 @@ func allowedSources() []string {
 	if values := viper.GetStringSlice("imgproxy_allowed_sources"); len(values) > 0 {
 		return values
 	}
-	return []string{"https://imgs.qasrelmemez.com/imgs/", "https://qasrelmemez.com/imgs/"}
+	return []string{DefaultMediaBaseURL + "/imgs/", DefaultPublicBaseURL + "/imgs/"}
 }
 
 func loadViperConfig() *Config {
@@ -106,8 +124,13 @@ func loadViperConfig() *Config {
 	viper.SetDefault("burst_rate", 10)
 	viper.SetDefault("log_level", 1)
 	viper.SetDefault("whitelisted_domains", []string{"gstatic.com"})
-	viper.SetDefault("application_domains", []string{"localhost", "qasrelmemez.com"})
-	viper.SetDefault("public_base_url", "https://qasrelmemez.com")
+	defaultDomains := []string{"localhost"}
+	if host := hostFromURL(DefaultPublicBaseURL); host != "" {
+		defaultDomains = append(defaultDomains, host)
+	}
+	viper.SetDefault("application_domains", defaultDomains)
+	viper.SetDefault("public_base_url", DefaultPublicBaseURL)
+	viper.SetDefault("media_base_url", DefaultMediaBaseURL)
 	viper.SetDefault("app_env", "production")
 	viper.SetDefault("imgproxy_url", "http://imgproxy:8080")
 	viper.SetDefault("imgproxy_path_prefix", "/_img")
@@ -119,7 +142,8 @@ func loadViperConfig() *Config {
 		TokenRate:              int32(viper.GetInt("rate_limit")),
 		BurstRate:              int32(viper.GetInt("burst_rate")),
 		LogLevel:               int8(viper.GetInt("log_level")),
-		PublicBaseURL:          envOrViper("PUBLIC_BASE_URL", "public_base_url", "https://qasrelmemez.com"),
+		PublicBaseURL:          envOrViper("PUBLIC_BASE_URL", "public_base_url", DefaultPublicBaseURL),
+		MediaBaseURL:           envOrViper("MEDIA_BASE_URL", "media_base_url", DefaultMediaBaseURL),
 		GoogleAnalyticsTag:     envOrViper("GOOGLE_ANALYTICS_TAG", "google_analytics_tag", ""),
 		FeedbackFormURL:        envOrViper("FEEDBACK_FORM_URL", "feedback_form_url", ""),
 		AppEnv:                 envOrViper("APP_ENV", "app_env", "production"),

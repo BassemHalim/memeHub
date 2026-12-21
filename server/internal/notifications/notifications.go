@@ -10,14 +10,17 @@ import (
 	"os"
 	"strconv"
 	"strings"
+
+	"github.com/BassemHalim/memesHub/internal/config"
 )
 
-var API_URL string 
-var CHAT_ID int64  
+var API_URL string
+var CHAT_ID int64
 var log *slog.Logger
+
 func init() {
 	log = slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelDebug})).With("Service", "NOTIFICATION_SERVICE")
-	host_url, found:= os.LookupEnv("NOTIFICATION_SERVICE_HOST")
+	host_url, found := os.LookupEnv("NOTIFICATION_SERVICE_HOST")
 	if !found {
 		fmt.Println("NOTIFICATION_SERVICE_HOST environment variable not set")
 		return
@@ -36,6 +39,7 @@ func init() {
 	CHAT_ID = int_chat_id
 
 }
+
 type Meme struct {
 	Id       string
 	MediaUrl string
@@ -50,14 +54,22 @@ type sendPhotoPayload struct {
 	ParseMode string `json:"parse_mode"`
 }
 
+func publicBaseURL() string {
+	base := strings.TrimSpace(os.Getenv("PUBLIC_BASE_URL"))
+	if base == "" {
+		base = config.DefaultPublicBaseURL
+	}
+	return strings.TrimRight(base, "/")
+}
+
 func NewMeme(meme Meme) error {
 	log.Info("New Meme Notification", "MemeID", meme.Id, "Name", meme.Name, "Tags", meme.Tags, "MediaUrl", meme.MediaUrl)
 	method := "POST"
 	payload := sendPhotoPayload{
 		ChatID: CHAT_ID,
 		Photo:  meme.MediaUrl,
-		Caption: fmt.Sprintf("🎉 New meme upload 🎉\n*Name*: %s\n*Tags*:   %s\n*URL*:    [here](https://qasrelmemez.com/meme/%s)",
-			meme.Name, strings.Join(meme.Tags, ", "), meme.Id),
+		Caption: fmt.Sprintf("🎉 New meme upload 🎉\n*Name*: %s\n*Tags*:   %s\n*URL*:    [here](%s/meme/%s)",
+			meme.Name, strings.Join(meme.Tags, ", "), publicBaseURL(), meme.Id),
 		ParseMode: "MarkdownV2",
 	}
 	payloadBytes, err := json.Marshal(payload)

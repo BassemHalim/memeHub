@@ -19,15 +19,18 @@ const DEFAULT_TAG_OPTIONS = [
 
 function defaultConfig() {
   let path = "/";
+  let origin = "";
   try {
     path = window.location.pathname;
+    origin = window.location.origin || "";
   } catch (_) {
     path = "/";
   }
   return {
     messages: {},
     path,
-    publicBaseURL: "https://qasrelmemez.com",
+    publicBaseURL: origin,
+    mediaBaseURL: "",
   };
 }
 
@@ -59,9 +62,12 @@ function loadConfig() {
 }
 
 const CONFIG = loadConfig();
-const PUBLIC_BASE_URL = String(
-  CONFIG.publicBaseURL || "https://qasrelmemez.com"
-).replace(/\/+$/, "");
+const PUBLIC_BASE_URL = String(CONFIG.publicBaseURL || "")
+  .trim()
+  .replace(/\/+$/, "");
+const MEDIA_BASE_URL = String(CONFIG.mediaBaseURL || "")
+  .trim()
+  .replace(/\/+$/, "");
 
 function t(ns: string, key: string, fallback?: string) {
   try {
@@ -429,7 +435,7 @@ function sanitizeFilenamePart(value) {
 function getMemeImageURL(mediaUrl) {
   const value = String(mediaUrl || "");
   if (value.startsWith("http")) return value;
-  return "https://imgs.qasrelmemez.com" + value;
+  return MEDIA_BASE_URL + value;
 }
 
 /* --------------------------------------------------------------------------
@@ -610,7 +616,7 @@ async function handleCardShare(event, anchor) {
   const card = anchor.closest("[data-meme-card]");
   if (!card) return;
   const memeId = card.dataset.memeId || "";
-  const shareURL = `https://qasrelmemez.com/meme/${encodeURIComponent(memeId)}`;
+  const shareURL = `${PUBLIC_BASE_URL}/meme/${encodeURIComponent(memeId)}`;
 
   trackShare(memeId);
   sendEvent("meme_share", { meme_id: memeId });

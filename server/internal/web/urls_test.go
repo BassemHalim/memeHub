@@ -27,10 +27,10 @@ func TestSlugAndMemePagePath(t *testing.T) {
 }
 
 func TestMemeURL(t *testing.T) {
-	if got := MemeURL("https://example.com/a.jpg"); got != "https://example.com/a.jpg" {
+	if got := MemeURL("https://example.com/a.jpg", "https://imgs.example.com"); got != "https://example.com/a.jpg" {
 		t.Errorf("absolute URL changed: %q", got)
 	}
-	if got := MemeURL("/imgs/a.jpg"); got != "https://imgs.qasrelmemez.com/imgs/a.jpg" {
+	if got := MemeURL("/imgs/a.jpg", "https://imgs.example.com/"); got != "https://imgs.example.com/imgs/a.jpg" {
 		t.Errorf("relative URL = %q", got)
 	}
 }

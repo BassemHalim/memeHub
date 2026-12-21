@@ -51,12 +51,13 @@ services:
             R2_TOKEN_VALUE: "<r2-token>"
             STORAGE_BASE_URL: "example.com"
             PUBLIC_BASE_URL: "https://example.com"
+            MEDIA_BASE_URL: "https://example.com"
             APP_ENV: production
             IMGPROXY_URL: http://imgproxy:8080
             IMGPROXY_PATH_PREFIX: /_img
             IMGPROXY_KEY: "<64-hex-chars>"
             IMGPROXY_SALT: "<64-hex-chars>"
-            IMGPROXY_ALLOWED_SOURCES: "https://imgs.qasrelmemez.com/imgs/,https://qasrelmemez.com/imgs/"
+            IMGPROXY_ALLOWED_SOURCES: "https://example.com/imgs/"
         networks:
             - memesHub_network
         ports:
@@ -79,7 +80,7 @@ services:
             IMGPROXY_PATH_PREFIX: "/_img"
             IMGPROXY_KEY: "<64-hex-chars>"
             IMGPROXY_SALT: "<64-hex-chars>"
-            IMGPROXY_ALLOWED_SOURCES: "https://imgs.qasrelmemez.com/imgs/,https://qasrelmemez.com/imgs/"
+            IMGPROXY_ALLOWED_SOURCES: "https://example.com/imgs/"
             IMGPROXY_ALLOW_PRIVATE_SOURCE_ADDRESSES: "false"
             IMGPROXY_ALLOW_LOOPBACK_SOURCE_ADDRESSES: "false"
             IMGPROXY_ALLOW_LINK_LOCAL_SOURCE_ADDRESSES: "false"

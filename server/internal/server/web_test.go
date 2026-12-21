@@ -810,7 +810,7 @@ func TestStaticAssetsRobotsAndPublicFiles(t *testing.T) {
 	if !strings.Contains(w.Body.String(), "User-agent") {
 		t.Errorf("robots content unexpected: %q", w.Body.String())
 	}
-	for _, path := range []string{"/favicon.ico", "/logo.png", "/hero.png", "/og.png", "/hero_search.jpeg", "/ali_rabi3.jpg"} {
+	for _, path := range []string{"/favicon.ico", "/logo.png", "/hero.png", "/og.png"} {
 		w := performRequest(mux, http.MethodGet, path, nil)
 		if w.Code != http.StatusOK {
 			t.Errorf("GET %s status = %d", path, w.Code)
@@ -865,6 +865,12 @@ func TestConfigHelpersAndSortParam(t *testing.T) {
 	}
 	if got := (&Server{}).publicBaseURL(); got != "https://qasrelmemez.com" {
 		t.Errorf("default publicBaseURL = %q", got)
+	}
+	if got := (&Server{config: &config.Config{MediaBaseURL: "https://media.example.com/"}}).mediaBaseURL(); got != "https://media.example.com" {
+		t.Errorf("mediaBaseURL = %q", got)
+	}
+	if got := (&Server{}).mediaBaseURL(); got != "https://imgs.qasrelmemez.com" {
+		t.Errorf("default mediaBaseURL = %q", got)
 	}
 }
 

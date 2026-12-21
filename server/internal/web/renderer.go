@@ -122,7 +122,6 @@ func (r *Renderer) funcMap() template.FuncMap {
 		"t":        r.t,
 		"asset":    r.Asset,
 		"richStep": r.richStep,
-		"memeURL":  MemeURL,
 		"memePagePath": func(m MemeView) string {
 			if m.PageURL != "" {
 				return m.PageURL

@@ -17,6 +17,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
+	"github.com/BassemHalim/memesHub/internal/config"
 	pb "github.com/BassemHalim/memesHub/internal/proto/memeService"
 	"github.com/BassemHalim/memesHub/internal/web"
 )
@@ -27,11 +28,23 @@ var bannerURLRe = regexp.MustCompile(`https?://[^\s]+`)
 var hexColorRe = regexp.MustCompile(`^#[0-9a-fA-F]{3,8}$`)
 
 func (s *Server) publicBaseURL() string {
-	base := "https://qasrelmemez.com"
+	base := config.DefaultPublicBaseURL
 	if s.config != nil && strings.TrimSpace(s.config.PublicBaseURL) != "" {
 		base = strings.TrimSpace(s.config.PublicBaseURL)
 	}
 	return strings.TrimRight(base, "/")
+}
+
+func (s *Server) mediaBaseURL() string {
+	base := config.DefaultMediaBaseURL
+	if s.config != nil && strings.TrimSpace(s.config.MediaBaseURL) != "" {
+		base = strings.TrimSpace(s.config.MediaBaseURL)
+	}
+	return strings.TrimRight(base, "/")
+}
+
+func (s *Server) memeURL(mediaURL string) string {
+	return web.MemeURL(mediaURL, s.mediaBaseURL())
 }
 
 func (s *Server) gaID() string {
@@ -186,7 +199,7 @@ func (s *Server) memeMeta(m *pb.MemeResponse, pagePath string) web.Meta {
 		OGURL:         canonical,
 		OGTitle:       title,
 		OGDescription: description,
-		OGImage:       web.MemeURL(m.MediaUrl),
+		OGImage:       s.memeURL(m.MediaUrl),
 		Canonical:     canonical,
 	}
 }
@@ -227,6 +240,7 @@ func (s *Server) baseData(r *http.Request, path string, meta web.Meta) web.BaseD
 		"path":          path,
 		"isDev":         base.IsDev,
 		"publicBaseURL": s.publicBaseURL(),
+		"mediaBaseURL":  s.mediaBaseURL(),
 		"messages":      s.renderer.Messages(),
 	}
 	if data, err := json.Marshal(config); err == nil {
@@ -358,7 +372,7 @@ func (s *Server) memeViewFromPB(m *pb.MemeResponse, preset string, priority bool
 	if m == nil {
 		m = &pb.MemeResponse{}
 	}
-	imageURL := web.MemeURL(m.MediaUrl)
+	imageURL := s.memeURL(m.MediaUrl)
 	width, height := 800, 800
 	if len(m.Dimensions) >= 2 && m.Dimensions[0] > 0 && m.Dimensions[1] > 0 {
 		width, height = int(m.Dimensions[0]), int(m.Dimensions[1])
@@ -381,6 +395,7 @@ func (s *Server) memeViewFromPB(m *pb.MemeResponse, preset string, priority bool
 		IsGIF:         isGIF,
 		Badges:        web.LowerUniqueTags(tags),
 		EditURL:       "/generator?img=" + web.EncodeURIComponent(imageURL),
+		ShareURL:      s.publicBaseURL() + "/meme/" + m.Id,
 	}
 	if tagsJSON, err := json.Marshal(tags); err == nil {
 		view.TagsJSON = string(tagsJSON)

@@ -60,6 +60,7 @@ type MemeView struct {
 	TagsJSON      string       `json:"-"`
 	Badges        []string     `json:"-"`
 	EditURL       string       `json:"-"`
+	ShareURL      string       `json:"-"`
 }
 
 type PictureView struct {

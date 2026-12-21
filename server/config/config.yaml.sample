@@ -11,7 +11,12 @@ log_level: -4
 
 # Public origin used for canonical/OG links and share URLs.
 # Dev example: http://localhost:8080
+# Can also be set with PUBLIC_BASE_URL.
 public_base_url: "https://qasrelmemez.com"
+
+# Media origin used to build image URLs for relative media_url values.
+# Can also be set with MEDIA_BASE_URL.
+media_base_url: "https://imgs.qasrelmemez.com"
 
 # Google Analytics measurement ID. Leave empty to disable analytics.
 # Can also be set with GOOGLE_ANALYTICS_TAG.

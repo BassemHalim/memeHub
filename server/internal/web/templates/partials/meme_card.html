@@ -19,7 +19,7 @@
       <button type="button" data-action="download" aria-label="download meme" class="inline-flex items-center justify-center bg-primary border-transparent text-primary-foreground shadow rounded-full w-9 h-9 md:w-8 md:h-8 disabled:opacity-50"{{if not .Meme.ID}} disabled{{end}}>
         {{template "icon_download" "mx-auto h-5 w-5"}}
       </button>
-      <a href="https://qasrelmemez.com/meme/{{.Meme.ID}}" data-action="share" aria-label="share meme" class="inline-flex justify-center items-center bg-primary border-transparent text-primary-foreground shadow rounded-full w-9 h-9 md:w-8 md:h-8">
+      <a href="{{.Meme.ShareURL}}" data-action="share" aria-label="share meme" class="inline-flex justify-center items-center bg-primary border-transparent text-primary-foreground shadow rounded-full w-9 h-9 md:w-8 md:h-8">
         {{template "icon_share" "mx-auto h-5 w-5"}}
       </a>
       {{if not .Meme.IsGIF}}

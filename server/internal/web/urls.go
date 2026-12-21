@@ -8,14 +8,13 @@ import (
 	"golang.org/x/text/unicode/norm"
 )
 
-const ImageHost = "https://imgs.qasrelmemez.com"
-
-// MemeURL is a port of client/src/functions/memeUrl.ts.
-func MemeURL(mediaURL string) string {
+// MemeURL is a port of client/src/functions/memeUrl.ts. mediaBaseURL comes
+// from config so the media origin is configured in one place.
+func MemeURL(mediaURL, mediaBaseURL string) string {
 	if strings.HasPrefix(mediaURL, "http") {
 		return mediaURL
 	}
-	return ImageHost + mediaURL
+	return strings.TrimRight(mediaBaseURL, "/") + mediaURL
 }
 
 // Slugify is a port of the slugify function in client/src/utils/memeUrl.ts.
