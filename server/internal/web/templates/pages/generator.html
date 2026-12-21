@@ -1,0 +1,67 @@
+{{define "content"}}
+<div class="w-full" data-generator data-img="{{.ImgParam}}">
+  <div class="max-w-sm md:max-w-md lg:max-w-lg mx-auto mb-4">
+    <h1 class="font-bold text-2xl sm:text-3xl md:text-4xl text-center p-4 text-wrap">{{t "memeGenerator" "title"}}</h1>
+  </div>
+
+  <div class="flex flex-wrap justify-center">
+    <div class="border bg-card text-card-foreground shadow flex flex-col p-4 gap-2">
+      <div data-generator-upload class="{{if .ImgParam}}hidden{{end}}">
+        <label for="image" class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">{{t "memeGenerator" "image"}}</label>
+        <input type="file" accept="image/*" id="image" data-generator-image-input class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-base shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 md:text-sm">
+      </div>
+
+      <div class="flex flex-col gap-2 p-2">
+        <div class="flex gap-1 items-center">
+          <input type="checkbox" id="top-padding" data-generator-top-padding class="peer h-4 w-4 shrink-0 rounded-sm border border-primary shadow focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 accent-primary">
+          <label for="top-padding" class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">{{t "memeGenerator" "top-padding"}}</label>
+        </div>
+        <div class="flex gap-1 items-center">
+          <input type="checkbox" id="bottom-padding" data-generator-bottom-padding class="peer h-4 w-4 shrink-0 rounded-sm border border-primary shadow focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 accent-primary">
+          <label for="bottom-padding" class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">{{t "memeGenerator" "bottom-padding"}}</label>
+        </div>
+      </div>
+
+      <button type="button" data-generator-add-text class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 bg-secondary text-secondary-foreground shadow-sm hover:bg-secondary/80 h-9 px-4 py-2">
+        {{t "memeGenerator" "add-text"}}
+        {{template "icon_plus" ""}}
+      </button>
+
+      <div data-text-elements class="flex flex-col gap-2"></div>
+
+      <button type="button" data-generator-download class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 bg-primary text-primary-foreground shadow hover:bg-primary/90 h-9 px-4 py-2">
+        {{t "memeGenerator" "download"}}
+        {{template "icon_download" ""}}
+      </button>
+    </div>
+
+    <div id="preview" data-generator-preview class="relative group p-0 border-0 touch-none">
+      <canvas id="canvas" data-generator-canvas class="{{if not .ImgParam}}w-50 h-50 md:w-[700px] md:h-[700px] bg-secondary{{end}}"></canvas>
+      <div data-generator-borders class="pointer-events-none absolute inset-0"></div>
+    </div>
+  </div>
+
+  <div class="p-4 max-w-[90vw] flex flex-col justify-center items-center mx-auto">
+    <p>{{t "memeGenerator" "subtitle"}}</p>
+    <h2 class="font-semibold text-2xl p-2">{{t "memeGenerator" "instructions-title"}}</h2>
+    <ol class="list-decimal">
+      <li>{{richStep "memeGenerator" "step-1"}}</li>
+      <li>{{richStep "memeGenerator" "step-2"}}</li>
+      <li>{{richStep "memeGenerator" "step-3"}}</li>
+    </ol>
+  </div>
+
+  <template id="text-editor-row">
+    <div class="flex gap-1" data-text-row>
+      <input type="text" name="text" data-text-input placeholder="{{t "memeGenerator" "text-placeholder"}}" class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-base shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 md:text-sm">
+      <input type="range" min="0" max="60" value="24" data-font-size aria-label="Font size" class="w-24 flex h-9 rounded-md border border-input bg-transparent px-3 py-1 shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50">
+      <button type="button" data-color-picker="color" aria-label="Text color" title="Text color" class="border-2 w-9 h-9 border-secondary rounded-md flex justify-center items-center">
+        <span data-color-swatch class="w-4 h-4 rounded-sm block" style="background-color: #ffffff"></span>
+      </button>
+      <button type="button" data-color-picker="bg" aria-label="Background color" title="Background color" class="border-2 w-9 h-9 border-secondary rounded-md flex justify-center items-center">
+        <span data-color-swatch class="w-4 h-4 rounded-sm block" style="background-color: rgba(255, 255, 255, 0)"></span>
+      </button>
+    </div>
+  </template>
+</div>
+{{end}}

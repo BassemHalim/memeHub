@@ -17,20 +17,25 @@ type BannerConfig struct {
 
 var bannerMu sync.RWMutex
 
-// GET /api/banner
-func (s *Server) GetBanner(w http.ResponseWriter, r *http.Request) {
+func readBanner() BannerConfig {
 	bannerMu.RLock()
 	defer bannerMu.RUnlock()
-
 	data, err := os.ReadFile(bannerFile)
 	if err != nil {
-		// No banner file = empty banner
-		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(BannerConfig{})
-		return
+		return BannerConfig{}
 	}
+	var cfg BannerConfig
+	if err := json.Unmarshal(data, &cfg); err != nil {
+		return BannerConfig{}
+	}
+	return cfg
+}
+
+// GET /api/banner
+func (s *Server) GetBanner(w http.ResponseWriter, r *http.Request) {
+	cfg := readBanner()
 	w.Header().Set("Content-Type", "application/json")
-	w.Write(data)
+	json.NewEncoder(w).Encode(cfg)
 }
 
 // PUT /api/admin/banner

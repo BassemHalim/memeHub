@@ -1,0 +1,20 @@
+{{define "base"}}<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  {{template "head" .}}
+</head>
+<body class="antialiased flex flex-col min-h-screen">
+  {{template "header" .}}
+  {{if .Banner}}{{if .Banner.Text}}{{template "banner" .}}{{end}}{{end}}
+  <main class="grow flex flex-col items-center justify-center w-full pb-[10vh]">
+    {{template "content" .}}
+  </main>
+  {{template "footer" .}}
+  {{template "navigation" .}}
+  {{template "meme_dialog" .}}
+  {{if .FeedbackURL}}{{template "feedback_dialog" .}}{{end}}
+  <script type="application/json" id="app-config">{{.ClientJSON}}</script>
+  <script type="module" src="{{asset "js/app.js"}}"></script>
+</body>
+</html>
+{{end}}

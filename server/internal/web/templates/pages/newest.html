@@ -1,0 +1,12 @@
+{{define "content"}}
+<div class="w-full flex flex-col flex-1">
+  {{template "hero_search" .Hero}}
+  {{if .TimelineError}}
+  <div class="mx-auto my-6 text-center px-4" data-timeline-page-error>
+    <p class="text-lg font-bold mb-2">{{t "errors" "timeline-load"}}</p>
+    <a href="{{.Path}}" class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring bg-primary text-primary-foreground shadow hover:bg-primary/90 h-9 px-4 py-2">{{t "errors" "reload"}}</a>
+  </div>
+  {{end}}
+  {{template "timeline" .Timeline}}
+</div>
+{{end}}

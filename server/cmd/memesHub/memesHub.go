@@ -100,6 +100,9 @@ func run(ctx context.Context) error {
 	mainRouter.Handle("/imgs/", limiter.RateLimit(serveMedia))
 	mainRouter.Handle("/api/", http.StripPrefix("/api", apiRouter))
 
+	// Server-rendered web UI
+	gateway.RegisterWebRoutes(mainRouter)
+
 	corsRouter := middleware.CORS(mainRouter)
 	// Start server
 	log.Info("Starting server", "PORT", cfg.Port)

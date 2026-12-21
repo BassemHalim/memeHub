@@ -1,0 +1,36 @@
+{{define "header"}}
+<header class="font-bold text-lg text-center p-1 px-4 flex flex-row justify-between items-center sticky top-0 bg-[#060c18]/80 z-40 backdrop-blur-md border-b-2 shadow-border" dir="ltr">
+  <div class="flex justify-start items-center flex-1 gap-4">
+    {{if .FeedbackURL}}
+    <button type="button" data-open-feedback aria-label="Feedback" class="md:hidden p-2 rounded-lg hover:bg-white/10 transition-colors">
+      {{template "icon_mail" "h-6 w-6"}}
+    </button>
+    {{end}}
+    <a href="/generator" class="hidden md:flex items-center justify-center gap-1 whitespace-nowrap rounded-lg bg-primary text-secondary shadow hover:bg-primary/90 h-9 px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0">
+      <p>{{t "Home" "create"}}</p>
+      {{template "icon_square_plus" ""}}
+    </a>
+    <button type="button" data-open-upload class="hidden md:flex items-center justify-center gap-1 whitespace-nowrap rounded-lg bg-primary text-secondary shadow hover:bg-primary/90 h-9 px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0">
+      <p>{{t "Home" "upload"}}</p>
+      {{template "icon_upload" ""}}
+    </button>
+  </div>
+
+  <a href="/" class="flex flex-col justify-center items-center">
+    <img src="/logo.png" alt="Qasr el Memez" width="70" height="70">
+    <span class="hidden md:block text-sm mt-0.5">{{t "Home" "title"}}</span>
+  </a>
+
+  <div class="flex justify-end items-center flex-1">
+    <a href="/" class="md:hidden text-sm">{{t "Home" "title"}}</a>
+    {{if .FeedbackURL}}
+    <button type="button" data-open-feedback aria-label="Feedback" class="hidden md:block p-2 rounded-lg hover:bg-white/10 transition-colors">
+      {{template "icon_mail" "h-6 w-6"}}
+    </button>
+    {{end}}
+  </div>
+</header>
+{{if .IsDev}}
+<div class="text-center p-4 bg-red-500" data-dev-indicator>API: development</div>
+{{end}}
+{{end}}

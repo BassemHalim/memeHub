@@ -1,0 +1,5 @@
+{{define "banner"}}
+<div class="w-full px-4 py-2 text-center text-sm font-medium" style="background-color: {{if .Banner.BgColor}}{{.Banner.BgColor}}{{else}}#1d4ed8{{end}}; color: {{if .Banner.FgColor}}{{.Banner.FgColor}}{{else}}#ffffff{{end}};" dir="rtl" lang="ar">
+  {{range .Banner.Segments}}{{if .Link}}<a href="{{.Link}}" target="_blank" rel="noopener noreferrer" class="underline font-semibold" style="color: {{if $.Banner.FgColor}}{{$.Banner.FgColor}}{{else}}#ffffff{{end}}">{{.Text}}</a>{{else}}{{.Text}}{{end}}{{end}}
+</div>
+{{end}}
