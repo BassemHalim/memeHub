@@ -1409,64 +1409,14 @@ function createTagPicker(
     optionsEl.replaceChildren();
     const query = input ? input.value.trim() : "";
     const lower = query.toLowerCase();
-
-    if (loading) {
-      const loadingEl = createEl(
-        "div",
-        "px-2 py-1.5 text-sm text-muted-foreground",
-        "Loading..."
-      );
-      loadingEl.setAttribute("role", "presentation");
-      optionsEl.appendChild(loadingEl);
-      visibleOptions = [];
-      return;
-    }
-
-    const filtered = options
-      .filter(
-        (option) =>
-          !selected.some(
-            (tag) => tag.toLowerCase() === option.value.toLowerCase()
-          ) &&
-          (lower === "" || option.label.toLowerCase().includes(lower))
-      )
-      .map((option) => ({
-        label: option.label,
-        value: option.value,
-        creatable: false,
-      }));
-
-    visibleOptions = filtered;
     const canCreate =
       query.length > 0 &&
       !options.some(
         (option) => option.value.toLowerCase() === query.toLowerCase()
       ) &&
       !isSelected(query);
-    if (canCreate) {
-      visibleOptions.push({
-        label: `Create "${query}"`,
-        value: query,
-        creatable: true,
-      });
-    }
 
-    if (activeIndex >= visibleOptions.length) {
-      activeIndex = visibleOptions.length - 1;
-    }
-
-    if (visibleOptions.length === 0) {
-      const empty = createEl(
-        "div",
-        "py-3 text-center text-sm text-muted-foreground",
-        "No results"
-      );
-      empty.setAttribute("role", "presentation");
-      optionsEl.appendChild(empty);
-      return;
-    }
-
-    visibleOptions.forEach((option, index) => {
+    const appendOption = (option, index) => {
       const optionEl = document.createElement("div");
       optionEl.setAttribute("role", "option");
       optionEl.setAttribute("aria-selected", index === activeIndex ? "true" : "false");
@@ -1488,7 +1438,63 @@ function createTagPicker(
         selectOption(index);
       });
       optionsEl.appendChild(optionEl);
-    });
+    };
+
+    if (loading) {
+      const loadingEl = createEl(
+        "div",
+        "px-2 py-1.5 text-sm text-muted-foreground",
+        "Loading..."
+      );
+      loadingEl.setAttribute("role", "presentation");
+      optionsEl.appendChild(loadingEl);
+      visibleOptions = canCreate
+        ? [{ label: `Create "${query}"`, value: query, creatable: true }]
+        : [];
+      visibleOptions.forEach(appendOption);
+      return;
+    }
+
+    const filtered = options
+      .filter(
+        (option) =>
+          !selected.some(
+            (tag) => tag.toLowerCase() === option.value.toLowerCase()
+          ) &&
+          (lower === "" || option.label.toLowerCase().includes(lower))
+      )
+      .map((option) => ({
+        label: option.label,
+        value: option.value,
+        creatable: false,
+      }));
+
+    visibleOptions = [];
+    if (canCreate) {
+      visibleOptions.push({
+        label: `Create "${query}"`,
+        value: query,
+        creatable: true,
+      });
+    }
+    visibleOptions.push(...filtered);
+
+    if (activeIndex >= visibleOptions.length) {
+      activeIndex = visibleOptions.length - 1;
+    }
+
+    if (visibleOptions.length === 0) {
+      const empty = createEl(
+        "div",
+        "py-3 text-center text-sm text-muted-foreground",
+        "No results"
+      );
+      empty.setAttribute("role", "presentation");
+      optionsEl.appendChild(empty);
+      return;
+    }
+
+    visibleOptions.forEach(appendOption);
   }
 
   function addTag(rawValue) {
