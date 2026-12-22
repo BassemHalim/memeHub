@@ -453,6 +453,40 @@ func TestMemeRedirectAndDetail(t *testing.T) {
 	}
 }
 
+func TestMemePageGIFOGImageUsesImgproxyJPEG(t *testing.T) {
+	s, mux := newWebTestMux(t, nil, nil)
+	w := performRequest(mux, http.MethodGet, "/meme/"+testGIFID+"/Dancing-Cat", nil)
+	if w.Code != http.StatusOK {
+		t.Fatalf("meme page status = %d", w.Code)
+	}
+	gifURL := "https://imgs.qasrelmemez.com/imgs/" + testGIFID + ".gif"
+	signed := s.imageBuilder.SignedURL(gifURL, 1200, "jpg")
+	if signed == "" || !strings.HasPrefix(signed, "/_img/") || !strings.HasSuffix(signed, ".jpg") {
+		t.Fatalf("unexpected signed URL: %q", signed)
+	}
+	body := w.Body.String()
+	wantOG := `<meta property="og:image" content="https://qasrelmemez.com` + signed + `">`
+	if !strings.Contains(body, wantOG) {
+		t.Errorf("GIF page og:image missing; want %q", wantOG)
+	}
+	if strings.Contains(body, `<meta property="og:image" content="`+gifURL+`">`) {
+		t.Errorf("GIF page should not use raw gif as og:image")
+	}
+
+	// Without imgproxy signing config, fall back to the original GIF URL.
+	cfg := testWebConfig()
+	cfg.ImgproxyKey = ""
+	cfg.ImgproxySalt = ""
+	_, fallbackMux := newWebTestMux(t, nil, cfg)
+	w = performRequest(fallbackMux, http.MethodGet, "/meme/"+testGIFID+"/Dancing-Cat", nil)
+	if w.Code != http.StatusOK {
+		t.Fatalf("fallback meme page status = %d", w.Code)
+	}
+	if !strings.Contains(w.Body.String(), `<meta property="og:image" content="`+gifURL+`">`) {
+		t.Errorf("disabled imgproxy should fall back to raw gif og:image")
+	}
+}
+
 func TestMemePageRecommendationsFailureDoesNotFailPage(t *testing.T) {
 	mock := newWebMock()
 	mock.GetTimelineMemesFunc = func(ctx context.Context, in *pb.GetTimelineRequest) (*pb.MemesResponse, error) {
