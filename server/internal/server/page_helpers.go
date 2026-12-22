@@ -184,6 +184,32 @@ func (s *Server) generatorMeta() web.Meta {
 	}
 }
 
+func memeIsGIF(m *pb.MemeResponse, imageURL string) bool {
+	if m == nil {
+		return false
+	}
+	return strings.HasSuffix(strings.ToLower(m.MediaUrl), ".gif") ||
+		web.IsGIFURL(imageURL) ||
+		strings.HasSuffix(strings.ToLower(m.MediaType), "gif")
+}
+
+func (s *Server) memeOGImage(m *pb.MemeResponse) string {
+	imageURL := s.memeURL(m.MediaUrl)
+	if !memeIsGIF(m, imageURL) {
+		return imageURL
+	}
+	if s.imageBuilder == nil || !s.imageBuilder.Enabled() || !s.imageBuilder.AllowedSource(imageURL) {
+		return imageURL
+	}
+	// Crawlers don't render animated GIFs reliably as link previews. Have
+	// imgproxy render the GIF's first frame as a static JPEG instead.
+	signed := s.imageBuilder.SignedURL(imageURL, 1200, "jpg")
+	if signed == "" {
+		return imageURL
+	}
+	return s.publicBaseURL() + signed
+}
+
 func (s *Server) memeMeta(m *pb.MemeResponse, pagePath string) web.Meta {
 	rootTitle := s.renderer.Messages().T("Metadata", "title")
 	rootDesc := s.renderer.Messages().T("Metadata", "description")
@@ -199,7 +225,7 @@ func (s *Server) memeMeta(m *pb.MemeResponse, pagePath string) web.Meta {
 		OGURL:         canonical,
 		OGTitle:       title,
 		OGDescription: description,
-		OGImage:       s.memeURL(m.MediaUrl),
+		OGImage:       s.memeOGImage(m),
 		Canonical:     canonical,
 	}
 }
@@ -378,8 +404,7 @@ func (s *Server) memeViewFromPB(m *pb.MemeResponse, preset string, priority bool
 		width, height = int(m.Dimensions[0]), int(m.Dimensions[1])
 	}
 	tags := append([]string{}, m.Tags...)
-	lowerMedia := strings.ToLower(m.MediaUrl)
-	isGIF := strings.HasSuffix(lowerMedia, ".gif") || web.IsGIFURL(imageURL) || strings.HasSuffix(strings.ToLower(m.MediaType), "gif")
+	isGIF := memeIsGIF(m, imageURL)
 	view := web.MemeView{
 		ID:            m.Id,
 		MediaURL:      m.MediaUrl,
