@@ -880,7 +880,7 @@ func TestStaticAssetsRobotsAndPublicFiles(t *testing.T) {
 	if !strings.Contains(w.Body.String(), "User-agent") {
 		t.Errorf("robots content unexpected: %q", w.Body.String())
 	}
-	for _, path := range []string{"/favicon.ico", "/logo.png", "/hero.png", "/og.png"} {
+	for _, path := range []string{"/favicon.ico", "/logo.png", "/hero.png", "/hero.avif", "/hero.webp", "/hero-960.avif", "/hero-960.webp", "/og.png"} {
 		w := performRequest(mux, http.MethodGet, path, nil)
 		if w.Code != http.StatusOK {
 			t.Errorf("GET %s status = %d", path, w.Code)

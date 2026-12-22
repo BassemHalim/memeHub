@@ -1,7 +1,14 @@
+{{define "hero_picture"}}
+    <picture class="block w-full h-full">
+      <source type="image/avif" srcset="/hero-960.avif 960w, /hero.avif 1920w" sizes="100vw">
+      <source type="image/webp" srcset="/hero-960.webp 960w, /hero.webp 1920w" sizes="100vw">
+      <img fetchpriority="high" src="/hero.png" height="1080" width="1920" alt="egyptian memes collage" class="w-full h-full object-fill brightness-50">
+    </picture>
+{{end}}
 {{define "hero_search"}}
 <section class="relative h-[400px] w-full mb-6 shadow-md shadow-secondary ">
   <div class="absolute inset-0">
-    <img fetchpriority="high" src="/hero.png" height="1080" width="1920" alt="egyptian memes collage" class="w-full h-full object-fill brightness-50">
+    {{template "hero_picture" .}}
   </div>
   <div class="relative h-full flex flex-col items-center justify-center px-4">
     <h1 class="text-5xl font-bold text-white text-center">{{if .Title}}{{.Title}}{{else}}{{t "Home" "title"}}{{end}}</h1>
@@ -20,7 +27,7 @@
 {{define "hero_search_banner"}}
 <section class="relative h-[300px] md:h-[400px] w-full mb-6 shadow-md shadow-secondary ">
   <div class="absolute inset-0">
-    <img fetchpriority="high" src="/hero.png" height="1080" width="1920" alt="egyptian memes collage" class="w-full h-full object-fill brightness-50">
+    {{template "hero_picture" .}}
   </div>
   <div class="relative h-full flex flex-col items-center justify-center px-4">
     <h1 class="text-5xl font-bold text-white text-center">{{if .Title}}{{.Title}}{{else}}{{t "Home" "title"}}{{end}}</h1>
