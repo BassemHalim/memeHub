@@ -25,6 +25,10 @@ func (s *Server) RegisterWebRoutes(mux *http.ServeMux) {
 	mux.Handle("GET /favicon.ico", s.PublicAsset("favicon.ico"))
 	mux.Handle("GET /logo.png", s.PublicAsset("logo.png"))
 	mux.Handle("GET /hero.png", s.PublicAsset("hero.png"))
+	mux.Handle("GET /hero.avif", s.PublicAsset("hero.avif"))
+	mux.Handle("GET /hero.webp", s.PublicAsset("hero.webp"))
+	mux.Handle("GET /hero-960.avif", s.PublicAsset("hero-960.avif"))
+	mux.Handle("GET /hero-960.webp", s.PublicAsset("hero-960.webp"))
 	mux.Handle("GET /og.png", s.PublicAsset("og.png"))
 	// Register the fallback without a method. A "GET /" pattern conflicts
 	// with the existing method-agnostic "/imgs/" and "/api/" patterns on the
