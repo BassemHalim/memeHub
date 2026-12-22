@@ -18,7 +18,7 @@ RUN mkdir -p internal/web/static/js && \
 # so no Node.js/Next.js build step is needed. Run `make web-assets` before
 # building the image if the CSS source changed. Browser scripts are regenerated
 # from web-src/js/app.ts in the web-assets stage above.
-FROM golang:1.25-alpine AS builder
+FROM golang:1.26-alpine AS builder
 WORKDIR /src
 
 ENV CGO_ENABLED=0 \
