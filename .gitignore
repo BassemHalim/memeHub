@@ -26,6 +26,9 @@ dumps/
 postmortem/
 notes/
 
+# Legacy Next.js client (removed from the repo; local deps may remain)
+client/
+
 # Misc
 **/*.jpeg
 **/*.jpg
