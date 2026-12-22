@@ -195,6 +195,8 @@ func TestHomePageRenderingAndImages(t *testing.T) {
 		`data-sort="most_downloaded"`,
 		`Funny Meme`,
 		`Dancing Cat`,
+		`<meta property="og:site_name" content="قصر الميمز">`,
+		`<meta name="twitter:card" content="summary_large_image">`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("home page missing %q", want)
@@ -426,6 +428,16 @@ func TestMemeRedirectAndDetail(t *testing.T) {
 	if !strings.Contains(body, `<meta property="og:image" content="`+originalURL+`">`) {
 		t.Errorf("og:image should be original URL")
 	}
+	if !strings.Contains(body, `<meta property="og:image:width" content="800">`) ||
+		!strings.Contains(body, `<meta property="og:image:height" content="600">`) {
+		t.Errorf("og:image dimensions missing")
+	}
+	if !strings.Contains(body, `<meta name="twitter:card" content="summary_large_image">`) {
+		t.Errorf("twitter:card missing")
+	}
+	if !strings.Contains(body, `<meta property="og:site_name" content="قصر الميمز">`) {
+		t.Errorf("og:site_name missing")
+	}
 	if !strings.Contains(body, `<meta property="og:type" content="article">`) {
 		t.Errorf("og:type missing")
 	}
@@ -471,6 +483,30 @@ func TestMemePageGIFOGImageUsesImgproxyJPEG(t *testing.T) {
 	}
 	if strings.Contains(body, `<meta property="og:image" content="`+gifURL+`">`) {
 		t.Errorf("GIF page should not use raw gif as og:image")
+	}
+	if !strings.Contains(body, `<meta property="og:image:width" content="1200">`) ||
+		!strings.Contains(body, `<meta property="og:image:height" content="900">`) {
+		t.Errorf("GIF og:image dimensions missing")
+	}
+
+	// Widths above imgproxy's target are capped in the declared dimensions.
+	mock := newWebMock()
+	mock.GetMemeFunc = func(ctx context.Context, in *pb.GetMemeRequest) (*pb.MemeResponse, error) {
+		if in.Id != testGIFID {
+			return nil, status.Error(codes.NotFound, "meme not found")
+		}
+		gif := testGIF(testGIFID, "Dancing Cat", []string{"cat", "dance"})
+		gif.Dimensions = []int32{2000, 1000}
+		return gif, nil
+	}
+	_, scaledMux := newWebTestMux(t, mock, nil)
+	scaled := performRequest(scaledMux, http.MethodGet, "/meme/"+testGIFID+"/Dancing-Cat", nil)
+	if scaled.Code != http.StatusOK {
+		t.Fatalf("scaled GIF page status = %d", scaled.Code)
+	}
+	if !strings.Contains(scaled.Body.String(), `<meta property="og:image:width" content="1200">`) ||
+		!strings.Contains(scaled.Body.String(), `<meta property="og:image:height" content="600">`) {
+		t.Errorf("scaled GIF og:image dimensions missing")
 	}
 
 	// Without imgproxy signing config, fall back to the original GIF URL.
