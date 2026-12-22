@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"html/template"
+	"math"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -193,21 +194,29 @@ func memeIsGIF(m *pb.MemeResponse, imageURL string) bool {
 		strings.HasSuffix(strings.ToLower(m.MediaType), "gif")
 }
 
-func (s *Server) memeOGImage(m *pb.MemeResponse) string {
-	imageURL := s.memeURL(m.MediaUrl)
+func (s *Server) memeOGImage(m *pb.MemeResponse) (imageURL string, width, height int) {
+	imageURL = s.memeURL(m.MediaUrl)
+	if len(m.Dimensions) >= 2 && m.Dimensions[0] > 0 && m.Dimensions[1] > 0 {
+		width, height = int(m.Dimensions[0]), int(m.Dimensions[1])
+	}
 	if !memeIsGIF(m, imageURL) {
-		return imageURL
+		return imageURL, width, height
 	}
 	if s.imageBuilder == nil || !s.imageBuilder.Enabled() || !s.imageBuilder.AllowedSource(imageURL) {
-		return imageURL
+		return imageURL, width, height
 	}
 	// Crawlers don't render animated GIFs reliably as link previews. Have
 	// imgproxy render the GIF's first frame as a static JPEG instead.
-	signed := s.imageBuilder.SignedURL(imageURL, 1200, "jpg")
+	const targetWidth = 1200
+	signed := s.imageBuilder.SignedURL(imageURL, targetWidth, "jpg")
 	if signed == "" {
-		return imageURL
+		return imageURL, width, height
 	}
-	return s.publicBaseURL() + signed
+	if width > targetWidth {
+		height = int(math.Round(float64(height) * float64(targetWidth) / float64(width)))
+		width = targetWidth
+	}
+	return s.publicBaseURL() + signed, width, height
 }
 
 func (s *Server) memeMeta(m *pb.MemeResponse, pagePath string) web.Meta {
@@ -218,6 +227,7 @@ func (s *Server) memeMeta(m *pb.MemeResponse, pagePath string) web.Meta {
 	tags := web.LowerUniqueTags(append(append([]string{}, m.Tags...), m.Name))
 	description := rootDesc + " | " + strings.Join(tags, " - ")
 	title := rootTitle + " | " + m.Name
+	ogImage, ogWidth, ogHeight := s.memeOGImage(m)
 	return web.Meta{
 		Title:         title,
 		Description:   description,
@@ -225,7 +235,9 @@ func (s *Server) memeMeta(m *pb.MemeResponse, pagePath string) web.Meta {
 		OGURL:         canonical,
 		OGTitle:       title,
 		OGDescription: description,
-		OGImage:       s.memeOGImage(m),
+		OGImage:       ogImage,
+		OGImageWidth:  ogWidth,
+		OGImageHeight: ogHeight,
 		Canonical:     canonical,
 	}
 }
