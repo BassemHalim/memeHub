@@ -16,7 +16,7 @@ The backend is made of 2 services:
 
 ## Local development
 
-Prerequisites: Go 1.25, Docker, the [Tailwind CSS standalone CLI](https://github.com/tailwindlabs/tailwindcss/releases) (v3.4.x) on `PATH` (or pass `TAILWIND=/path/to/tailwindcss`), and [Deno](https://deno.com/) to edit the browser TypeScript source. No Node.js is required.
+Prerequisites: Go 1.26, Docker, the [Tailwind CSS standalone CLI](https://github.com/tailwindlabs/tailwindcss/releases) (v3.4.x) on `PATH` (or pass `TAILWIND=/path/to/tailwindcss`), and [Deno](https://deno.com/) to edit the browser TypeScript source. No Node.js is required.
 
 1. Run `make web-assets` in `server/` after changing Tailwind inputs/templates/scripts; this regenerates the committed, embedded `internal/web/static/css/app.css`. Run `make web-js` after changing `server/web-src/js/app.ts` (or `deno task build:web` from `server/`) for local/non-Docker builds; this type-checks and bundles/minifies the committed, embedded `internal/web/static/js/app.js`. Docker builds run the same TypeScript check/minify step automatically in a temporary Deno builder stage, so the image always embeds a fresh, minified `app.js`.
 2. Start PostgreSQL with `make db-up`, then run the gateway with `make server-up` (or bring up the whole dev stack with `docker compose -f development.docker-compose.yml up --build`, which includes the `imgproxy` sidecar).
