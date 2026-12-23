@@ -162,19 +162,11 @@
   }
 }
 
-/* On the single-meme page the controls sit above the meme and its name/tags
-   below it, so neither overlay covers the image on phones or desktop. */
+/* On the single-meme page the top controls stay overlaid, while the name/tags
+   sit below the image, on both phones and desktop. */
 .meme-card[data-variant="page"] .group {
   display: flex;
   flex-direction: column;
-}
-.meme-card[data-variant="page"] .meme-card-controls {
-  position: static;
-  order: -1;
-  align-self: flex-start;
-  z-index: 30;
-  margin: 0;
-  padding: 0.5rem 0.5rem 0.25rem;
 }
 .meme-card[data-variant="page"] .meme-card-info {
   position: static;
