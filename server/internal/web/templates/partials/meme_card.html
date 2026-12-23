@@ -28,8 +28,8 @@
       </a>
       {{end}}
     </div>
-    <div class="meme-card-info meme-card-overlay absolute bottom-0 left-0 right-0 bg-gray-800/50 text-white p-2 backdrop-blur-sm flex flex-col gap-2 z-20 {{if eq .Variant "page"}}text-lg font-bold p-3{{else}}text-xs{{end}}">
-      <a href="{{searchQueryURL .Meme.Name}}" class="font-bold text-sm hover:text-amber-400">{{.Meme.Name}}</a>
+    <div class="meme-card-info meme-card-overlay absolute bottom-0 left-0 right-0 bg-gray-800/50 text-white p-2 backdrop-blur-sm flex flex-col gap-2 z-20 {{if eq .Variant "page"}}text-sm font-bold p-3{{else}}text-xs{{end}}">
+      <a href="{{searchQueryURL .Meme.Name}}" class="font-bold {{if eq .Variant "page"}}text-base{{else}}text-sm{{end}} hover:text-amber-400">{{.Meme.Name}}</a>
       <div class="flex flex-wrap gap-2 ">
         {{range .Meme.Badges}}
         <a href="{{searchQueryURL .}}" class="my-[2px] hover:text-amber-400" dir="{{if containsArabic .}}rtl{{else}}ltr{{end}}">#{{replaceSpaces .}}</a>

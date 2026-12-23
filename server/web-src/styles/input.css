@@ -162,6 +162,33 @@
   }
 }
 
+/* On the single-meme page the controls sit above the meme and its name/tags
+   below it, so neither overlay covers the image on phones or desktop. */
+.meme-card[data-variant="page"] .group {
+  display: flex;
+  flex-direction: column;
+}
+.meme-card[data-variant="page"] .meme-card-controls {
+  position: static;
+  order: -1;
+  align-self: flex-start;
+  z-index: 30;
+  margin: 0;
+  padding: 0.5rem 0.5rem 0.25rem;
+}
+.meme-card[data-variant="page"] .meme-card-info {
+  position: static;
+  order: 1;
+  z-index: 30;
+  padding: 0.75rem;
+  background-color: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.meme-card[data-variant="page"] .group > div.absolute {
+  pointer-events: none;
+}
+
 /* Native dialog shell: center in the top layer without physical inset
    offsets, which conflict with the UA's inline-end inset in RTL. */
 dialog {
