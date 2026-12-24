@@ -177,9 +177,6 @@
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
-.meme-card[data-variant="page"] .group > div.absolute {
-  pointer-events: none;
-}
 
 /* Native dialog shell: center in the top layer without physical inset
    offsets, which conflict with the UA's inline-end inset in RTL. */
